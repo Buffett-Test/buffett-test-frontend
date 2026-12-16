@@ -179,3 +179,15 @@ describe('후보 상세', () => {
     expect(wrapper.text()).toContain('UNKNOWN_KIND')
   })
 })
+
+describe('장 본문 글꼴 (사용자 결정 2026-12-16)', () => {
+  it.each(['metrics', 'evidence'])('%s 탭의 소제목 아래 근거 문단은 grounds로 표시해 주석 메타와 같은 글꼴을 쓴다', tab => {
+    const page = show(tab)
+    const parts = page.findAll('section.part').filter(s => s.find('h3').exists() && ['선정 이유', '가격', '사업', '위험', '확인 조건'].some(t => s.get('h3').text().endsWith(t)))
+    expect(parts).toHaveLength(tab === 'metrics' ? 1 : 5)
+    for (const part of parts) {
+      expect(part.get('h3').classes('grounds')).toBe(false)
+      expect(part.get('p').classes('grounds')).toBe(true)
+    }
+  })
+})

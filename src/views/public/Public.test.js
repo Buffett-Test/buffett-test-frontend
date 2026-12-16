@@ -5,6 +5,7 @@ import router from '../../router.js'
 import { FOOTER, PUBLIC_FORBIDDEN } from '../../boundary.rules.js'
 import { amount, macroValue, publicPeriod } from '../../utils/format.js'
 import { publicResponse } from '../../mocks/public.js'
+import { macroChange } from './macroChange.js'
 
 let page
 afterEach(() => {
@@ -70,6 +71,14 @@ it('관측 시점이 한 개뿐이면 추이를 만들지 않고 발표 전 지�
   expect(page.get('[href="https://ecos.bok.or.kr/"]').attributes('rel')).toContain('noreferrer')
 })
 
+it.each([
+  ['/', '버핏 테스트', true], ['/market', '시장 흐름', true], ['/companies', '기업', true],
+])('%s 제목 %s: 제호형(원래 제목 글꼴 SemiBold)은 소개·시장 흐름·기업(사용자 결정 2026-12-16)', async (path, title, masthead) => {
+  await visit(path, path === '/market' ? publicResponse('macro')[1] : publicResponse('companies')[1])
+  expect(page.get('h1').text()).toBe(title)
+  expect(page.get('h1').classes('masthead')).toBe(masthead)
+})
+
 it('시장 흐름은 공개 API 하나로 다섯 추이와 최신값을 표시한다', async () => {
   const [, data] = publicResponse('macro')
   await visit('/market', data)
@@ -86,6 +95,31 @@ it('시장 흐름은 공개 API 하나로 다섯 추이와 최신값을 표시�
   expect(page.text()).toContain('최근 1년')
   expect(page.text()).not.toContain(' ~ ')
   expect(plots[4].findAll('[data-part="zero"]')).toHaveLength(1)
+})
+
+it('지표마다 변화량을 화살표·상승/하락 글자와 함께 보이고 방향을 색 토큰으로 나눈다', async () => {
+  const [, data] = publicResponse('macro')
+  await visit('/market', data)
+  const changes = page.findAll('[data-part=change]')
+  expect(changes).toHaveLength(5)
+  data.series.forEach((item, i) => {
+    const change = macroChange(item)
+    const word = { up: '상승', down: '하락', flat: '변동 없음' }[change.direction]
+    expect(changes[i].attributes('data-direction')).toBe(change.direction)
+    expect(changes[i].text()).toContain(word)
+    if (change.amount) expect(changes[i].text()).toContain(change.amount)
+    expect(changes[i].text()).toContain(change.basis)
+  })
+  expect(changes[0].text().replace(/\s+/g, ' ')).toBe('0.25%p 하락 2026-08부터')
+  // 큰 값과 같은 줄(머리 줄) 안에 있다
+  expect(changes[0].element.parentElement.querySelector('strong').textContent).toBe('2.5%')
+  expect(changes[0].find('svg').attributes('aria-hidden')).toBe('true')
+})
+
+it('변화량을 만들 수 없는 지표는 변화 줄을 두지 않는다', async () => {
+  await visit('/market', { series: [{ key:'CPI', name:'소비자물가 상승률', unit:'RATIO', points:[{period:'2026-11',value:0.021}] }] })
+  expect(page.text()).toContain('2.1%')
+  expect(page.find('[data-part=change]').exists()).toBe(false)
 })
 
 it('세로축에 높은 값부터 낮은 값 순으로 표시하고 막대의 0 기준을 포함한다', async () => {

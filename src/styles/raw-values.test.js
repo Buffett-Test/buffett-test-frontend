@@ -9,7 +9,7 @@ const COLOR = [/#[0-9a-fA-F]{3,8}\b/, /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(
 const STYLE = [
   // 길이 값(px·rem·em·pt). 0·%·단위 없는 수(불투명도, 줄 간격 배수 등)·vw·vh는 허용
   /(?<![\w-])\d*\.?\d+(px|rem|em|pt)\b/,
-  /font-family\s*:\s*(?!var\(|inherit)/,
+  /font-family\s*:(?!\s*(?:var\(|inherit))/,
   /box-shadow\s*:\s*(?!var\(|none)/,
 ]
 
@@ -49,6 +49,7 @@ describe('화면 파일은 디자인 값을 직접 쓰지 않는다', () => {
     expect(rawValues(vue('p { color: #3A352F }'), true)).toHaveLength(1)
     expect(rawValues(vue('p { padding: 12px }'), true)).toHaveLength(1)
     expect(rawValues(vue('p { font-family: Arial }'), true)).toHaveLength(1)
+    expect(rawValues(vue('p { font-family: var(--font-title) }'), true)).toEqual([])
     expect(rawValues(vue('p { box-shadow: 0 1px var(--ink) }'), true)).not.toHaveLength(0)
     expect(rawValues('<template><svg><path fill="#000" /></svg></template>', true)).toHaveLength(1)
     expect(rawValues('<template><p style="margin: 4px">x</p></template>', true)).toHaveLength(1)

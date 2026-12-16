@@ -55,11 +55,13 @@ body:has(.appendix) { margin: 0; }
   & h1 {
     position: relative;
     padding-block: var(--sp-6);
-    font: var(--fs-head)/var(--lh-head) var(--font-title);
+    font: var(--fw-heading) var(--fs-head)/var(--lh-head) var(--font-heading);
     letter-spacing: var(--ls-head);
     text-wrap: balance;
     word-break: normal;
   }
+  /* 화면 제목 "버핏 테스트"·"시장 흐름"·"기업"은 원래 제목 글꼴을 SemiBold로(사용자 결정 2026-12-16) */
+  & h1.masthead { font-family: var(--font-title); }
   & h1::after {
     content: '';
     position: absolute;
@@ -107,6 +109,26 @@ body:has(.appendix) { margin: 0; }
     font: var(--fs-body)/var(--lh-body) var(--font-body);
   }
   & section .number, & .source div div, & [role=status] { color: var(--ink-2); }
+  /* 시장 흐름 변화량(사용자 결정 2026-12-16): 큰 값 오른쪽 끝에 두고, 상승 빨강·하락 파랑.
+     색만으로 구분하지 않게 화살표와 글자를 함께 쓴다 */
+  & .headline {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--sp-3);
+  }
+  & [data-part=change] {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+    font: var(--fw-strong) var(--fs-meta)/var(--lh-meta) var(--font-ui);
+    color: var(--ink-2);
+  }
+  & [data-part=change] > span:first-child { display: flex; align-items: center; gap: var(--sp-1); white-space: nowrap; }
+  & [data-part=change][data-direction=up] { color: var(--rise); }
+  & [data-part=change][data-direction=down] { color: var(--fall); }
+  & [data-part=change] svg { flex: none; width: var(--sp-3); height: var(--sp-3); fill: currentColor; }
+  & [data-part=change] .basis { font-weight: var(--fw-regular); color: var(--ink-2); }
   & .tools { margin-block: var(--sp-4); }
   & input { flex: 1 1 100%; }
   & input::placeholder { color: var(--ink-2); }

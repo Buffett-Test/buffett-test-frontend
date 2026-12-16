@@ -109,6 +109,8 @@
   --ink-body: #3A352F; /* 본문만 한 단계 부드럽게, 제목·숫자는 --ink */
   --ink-2: #5F584F;
   --blue: #23406D; /* 각주 번호·원문 링크만 */
+  --rise: #A1271F; /* 시장 흐름 변화량의 상승만(사용자 결정 2026-12-16). 화살표·"상승" 글자와 함께 쓴다 */
+  --fall: #1F4E9A; /* 시장 흐름 변화량의 하락만. 화살표·"하락" 글자와 함께 쓴다 */
 
   /* 글꼴 역할(장치_정리 2절). 각 웹 글꼴 바로 뒤에 크기 맞춘 대체 글꼴 */
   --font-title: InstrumentSerif, 'InstrumentSerif Fallback', MaruBuri, 'MaruBuri Fallback', serif;
@@ -116,6 +118,9 @@
   --font-label: FragmentMono, 'FragmentMono Fallback', Pretendard, 'Pretendard Fallback', monospace;
   --font-sub: InterTight, Pretendard, 'Pretendard Fallback', sans-serif;
   --font-body: MaruBuri, 'MaruBuri Fallback', serif;
+  /* 대제목(후보 기업명, 공개 화면 제목): PER 표기의 라벨 글꼴을 굵게(사용자 결정 2026-12-16). 한글은 Pretendard SemiBold.
+     제호 "주간 리포트"·"버핏 테스트"는 --font-title을 --fw-heading(SemiBold)으로 쓴다 */
+  --font-heading: FragmentMono, 'FragmentMono Fallback', Pretendard, 'Pretendard Fallback', monospace;
   --font-ui: Pretendard, 'Pretendard Fallback', sans-serif; /* 버튼·보조 정보(장치_정리 2절, 사용자 결정 2026-12-16). 영문·숫자도 고정폭이 아니게. 고지 문단은 --font-body */
 
   /* 글자 5단계 3-1: 크기 / 줄 간격 / 자간. 중간 크기(26~38)는 두지 않는다 */
@@ -125,6 +130,7 @@
   --fs-head: 44px;    --lh-head: 1.1;   --ls-head: -0.03em;
   --fs-display: 64px; --lh-display: 1;  --ls-display: -0.03em;
   --fw-regular: 400;
+  --fw-heading: 600; /* 대제목. Pretendard 파일이 400·600뿐이라 600 */
   --fw-strong: 600; /* 판단 소제목 한 곳만. 마루 부리 파일이 400·600뿐 */
 
   /* 설계 §2 하한(게이트 G6) */

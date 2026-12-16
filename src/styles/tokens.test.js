@@ -30,7 +30,7 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
       '--ls-body', '--ls-lead', '--ls-head', '--ls-display',
       '--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--gutter',
       '--rule', '--rule-dot', '--rule-strong', '--band',
-      '--paper', '--paper-2', '--ink', '--ink-body', '--ink-2', '--blue',
+      '--paper', '--paper-2', '--ink', '--ink-body', '--ink-2', '--blue', '--rise', '--fall',
       '--font-title', '--font-label', '--font-sub', '--font-body', '--font-figure', '--font-ui',
       '--radius', '--radius-circle', '--shadow', '--min-text', '--min-target',
       '--fw-regular', '--fw-strong', '--measure', '--tab-rule',
@@ -80,6 +80,31 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     expect(paper).toMatch(/@media print[^{]*\{[^@]*body::before[^@]*display:\s*none/)
   })
 
+  it('대제목은 PER 표기의 라벨 글꼴을 굵게 쓴다(사용자 결정 2026-12-16)', () => {
+    expect(tokens['--font-heading']).toBe(tokens['--font-label'])
+    const rule = (file, selector) => {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8')
+      return source.slice(source.indexOf(selector)).split('}')[0]
+    }
+    for (const [file, selector] of [
+      ['../views/private/report.css', '& .identity h2 {'],
+      ['../views/public/public.css', '& h1 {'],
+    ]) {
+      expect(rule(file, selector), file + ' ' + selector).toMatch(/font:\s*var\(--fw-heading\)\s+var\(--fs-[a-z]+\)\/var\(--lh-[a-z]+\)\s+var\(--font-heading\)/)
+    }
+    // 제호 "주간 리포트"·"버핏 테스트"는 원래 제목 글꼴을 SemiBold로(사용자 결정 2026-12-16)
+    expect(rule('../views/private/report.css', '& h1 {')).toMatch(/font:\s*var\(--fw-heading\)\s+var\(--fs-display\)\/var\(--lh-display\)\s+var\(--font-title\)/)
+    // 공개 h1의 굵기·크기(넓은 화면 확대 포함)는 그대로 두고 글꼴만 바꾼다
+    expect(rule('../views/public/public.css', '& h1.masthead {')).toMatch(/font-family:\s*var\(--font-title\)/)
+    expect(tokens['--fw-heading']).toBe(tokens['--fw-strong'])
+  })
+
+  it('리포트 장 본문(근거 문단)은 주석 메타(가용 시점 줄)와 같은 글꼴이다(사용자 결정 2026-12-16)', () => {
+    const css = readFileSync(new URL('../views/private/report.css', import.meta.url), 'utf8')
+    expect(css).toMatch(/& \.meta[^{]*\{\s*font:[^;]*var\(--font-ui\)/)
+    expect(css.slice(css.indexOf('& .grounds {')).split('}')[0]).toMatch(/font-family:\s*var\(--font-ui\)/)
+  })
+
   it('공개 제목의 장부·돋보기는 기존 배경 높이 160%의 1.5배다', () => {
     expect(tokens['--art-public-title-size']).toBe('240%')
   })
@@ -95,6 +120,7 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     ['--ink-body', '--paper'], ['--ink-body', '--paper-2'],
     ['--ink-2', '--paper'], ['--ink-2', '--paper-2'],
     ['--blue', '--paper'], ['--blue', '--paper-2'],
+    ['--rise', '--paper'], ['--rise', '--paper-2'], ['--fall', '--paper'], ['--fall', '--paper-2'],
   ])('%s 글자가 %s 바탕에서 4.5:1 이상', (fg, bg) => {
     expect(contrast(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5)
   })
