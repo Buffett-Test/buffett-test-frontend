@@ -64,7 +64,7 @@ body:has(.appendix) { margin: 0; }
     content: '';
     position: absolute;
     inset: 0 0 0 45%;
-    background: url('/images/side.webp') right center / auto 160% no-repeat;
+    background: url('/images/side.webp') right center / auto var(--art-public-title-size) no-repeat;
     mask-image: linear-gradient(to right, transparent, currentColor);
     opacity: var(--art-side-opacity);
     z-index: -1;
@@ -95,6 +95,7 @@ body:has(.appendix) { margin: 0; }
   & :is(.destinations,.directory) a:hover, & button:hover { background: var(--paper-2); }
   & .number, & td { font: var(--fs-meta)/var(--lh-meta) var(--font-label); }
   & .figures { display: grid; margin-bottom: var(--sp-3); }
+  & .figures section { display: flex; flex-direction: column; min-width: 0; }
   & section { padding-block: var(--sp-4); }
   & section + section { border-top: var(--rule); }
   & section strong {
@@ -169,6 +170,7 @@ body:has(.appendix) { margin: 0; }
   @media (min-width: 720px) {
     & input { flex-basis: 50%; }
     & .figures { grid-template-columns: repeat(2,1fr); }
+    & .figures section:nth-child(odd):not(:last-child) { padding-right: var(--sp-4); }
     & section:nth-child(2) { border-top: 0; }
     & section:nth-child(even) { border-left: var(--rule); padding-left: var(--sp-4); }
     & section:last-child:nth-child(odd) { grid-column: span 2; }

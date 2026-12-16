@@ -1,0 +1,54 @@
+<script setup>
+import { computed } from 'vue'
+
+const props = defineProps({ metric: { type: Object, required: true } })
+const rows = computed(() => {
+  const { value, comparison: { statistic, market, sector } } = props.metric
+  if (statistic !== 'MEAN' || !Number.isFinite(value)) return []
+  const items = [{ label: '해당 기업', value }]
+  if (Number.isFinite(market?.value) && market.count > 0) {
+    items.push({ label: '시장 평균', value: market.value })
+  }
+  if (Number.isFinite(sector?.value) && sector.count >= 5 && sector.label !== '기타') {
+    items.push({ label: '섹터 평균', value: sector.value })
+  }
+  if (items.length === 1) return []
+  const max = Math.max(0, ...items.map(item => item.value))
+  return items.map(item => ({ ...item, width: max ? item.value / max * 100 : 0 }))
+})
+</script>
+
+<template>
+  <div v-if="rows.length" role="group" class="comparison meta"
+    :aria-label="(metric.name === 'FCF_YIELD' ? 'FCF 수익률' : metric.name) + ' 비교'">
+    <div v-for="row in rows" :key="row.label">
+      <span>{{ row.label }}</span>
+      <span><i v-if="row.value >= 0" aria-hidden="true" :style="{ width: row.width + '%' }"></i></span>
+      <span class="mono">{{ row.value.toFixed(1) }}{{ metric.unit }}</span>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.comparison {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--sp-1) var(--sp-3);
+  margin-block: var(--sp-4);
+}
+.comparison > div {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.comparison > div:first-child { color: var(--ink); }
+.mono { text-align: right; }
+i {
+  display: block;
+  background: currentColor;
+  height: var(--comparison-mean);
+  transform-origin: left;
+}
+.comparison > div:first-child i { height: var(--comparison-company); }
+</style>

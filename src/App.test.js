@@ -20,6 +20,7 @@ async function show(path) {
 
 it.each(['/', '/market', '/companies', '/companies/005930'])('%s 첫 렌더부터 공개 고지와 출처만 표시한다', async path => {
   const text = await show(path)
+  expect(wrapper.findAll('[href="/"]').map(link => link.text())).toContain('Buffett-Test')
   expect(text).toContain(FOOTER.notice)
   expect(text).toContain(FOOTER.publicSources)
   expect(text).not.toContain(FOOTER.share)

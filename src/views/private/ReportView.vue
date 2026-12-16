@@ -44,7 +44,7 @@ watch([() => route.params.token, retry], async ([token], _, cleanup) => {
 
 const candidates = computed(() => report.value?.candidates ?? [])
 const hash = ref(route.hash)
-const selection = computed(() => /^#(\d{6})-(metrics|evidence)$/.exec(hash.value))
+const selection = computed(() => /^#([A-Za-z0-9]{6})-(metrics|evidence)$/.exec(hash.value))
 const current = computed(() => candidates.value.find(c => c.companyId === selection.value?.[1]))
 const tab = computed(() => current.value && selection.value[2])
 const issue = computed(() => report.value?.batchId.split('W').at(-1))

@@ -14,13 +14,13 @@ const previewReport = {
       if (!req.url.startsWith(reports)) return next()
       res.setHeader('Content-Type', 'application/json')
       res.setHeader('Cache-Control', 'no-store')
-      // 합성 토큰: demo(원본), demo-2·demo-3·demo-long(변형, 개선계획 M2), demo-error(서버 오류). 그 밖은 404
+      // 합성 토큰 외에는 404. demo-chart는 비교 막대와 상대 움직임 자료를 포함한다.
       const token = req.url.slice(reports.length)
       if (token === 'demo-error') {
         res.statusCode = 500
         return res.end('{}')
       }
-      if (!/^demo(-2|-3|-long)?$/.test(token)) {
+      if (!/^demo(-2|-3|-long|-chart)?$/.test(token)) {
         res.statusCode = 404
         return res.end('{"error":"REPORT_NOT_FOUND"}')
       }

@@ -7,15 +7,37 @@ const companies = [
   market, stockCode, name, period: null, roe: null, operatingMargin: null, debtRatio: null,
 }))
 
+// 2026-12-12 기준 합성 관측. 일별 자료는 주말만 제외하고 공휴일은 모사하지 않는다.
+const monthly = values => values.map((value, i) => ({
+  period: new Date(Date.UTC(2025, 11 + i, 1)).toISOString().slice(0, 7), value,
+}))
+
+// 고정 시드로 최신값부터 역순으로 생성해 테스트와 새로고침에서 같은 흐름을 유지한다.
+function daily(latest, step, seed, precision) {
+  const points = []
+  let value = latest
+  for (let i = 0; i < 365; i++) {
+    const date = new Date(Date.UTC(2026, 11, 11 - i))
+    if ([0, 6].includes(date.getUTCDay())) continue
+    points.push({ period: date.toISOString().slice(0, 10), value: Number(value.toFixed(precision)) })
+    seed = seed * 16807 % 2147483647
+    value += (seed / 2147483647 - 0.5) * step
+  }
+  return points.reverse()
+}
+
 const series = [
-  ['BASE_RATE','기준금리','2026-11',0.025],
-  ['KTB_3Y','국고채 3년 금리','2026-12-11',0.029],
-  ['USD_KRW','원/달러 환율','2026-12-11',1385.2],
-  ['CPI','소비자물가 상승률(전년 동월 대비)','2026-11',0.021],
-  ['GDP_QOQ','GDP 성장률(실질, 계절조정 전기비)','2026Q3',0.006],
-].map(([key,name,period,value]) => ({
+  ['BASE_RATE','기준금리',monthly([0.0325,0.0325,0.03,0.03,0.03,0.0275,0.0275,0.0275,0.025,0.025,0.025,0.025])],
+  ['KTB_3Y','국고채 3년 금리',daily(0.029, 0.0008, 73, 5)],
+  ['USD_KRW','원/달러 환율',daily(1385.2, 12, 157, 1)],
+  ['CPI','소비자물가 상승률(전년 동월 대비)',monthly([0.024,0.023,0.021,0.019,0.018,0.02,0.021,0.022,0.024,0.023,0.02,0.021])],
+  ['GDP_QOQ','GDP 성장률(실질, 계절조정 전기비)',[
+    {period:'2025Q4',value:0.003}, {period:'2026Q1',value:-0.002},
+    {period:'2026Q2',value:0}, {period:'2026Q3',value:0.006},
+  ]],
+].map(([key,name,points]) => ({
   key, name, unit: key === 'USD_KRW' ? 'KRW_PER_USD' : 'RATIO',
-  fetchedAt: '2026-12-12T22:02:05+09:00', points: [{period,value}],
+  fetchedAt: '2026-12-12T22:02:05+09:00', points,
 }))
 
 function row(period, periodType, scale, balance) {

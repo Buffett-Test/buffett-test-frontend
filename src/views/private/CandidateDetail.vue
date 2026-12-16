@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onUnmounted } from 'vue'
 import { period } from '../../utils/format.js'
+import RelativeChart from './RelativeChart.vue'
+import MetricComparison from './MetricComparison.vue'
 
 const observer = typeof IntersectionObserver === 'function' && new IntersectionObserver(entries => {
   for (const entry of entries) {
@@ -31,7 +33,7 @@ const sections = computed(() => {
   const fields = props.tab === 'metrics' ? [] : chapters
   return [['selectionReason', '선정 이유'], ...fields].map(([key, title]) => {
     const references = []
-    const body = (props.candidate[key] ?? '-').replace(/\[(\d{6})\/(E\d+)\]/g, (tag, code, id) => {
+    const body = (props.candidate[key] ?? '-').replace(/\[([A-Za-z0-9]{6})\/(E\d+)\]/g, (tag, code, id) => {
       const note = notes.value.find(n => n.id === id)
       if (!note || code !== props.candidate.companyId) return tag
       if (!references.includes(note)) references.push(note)
@@ -74,12 +76,14 @@ const visibleNotes = computed(() => props.tab === 'metrics'
             <span v-if="m.valueType === 'NOT_AVAILABLE'">산출 불가 — {{ m.method }}</span>
             <span v-else><span class="figure">{{ m.value?.toFixed(1) ?? '-' }}</span>{{ m.unit }}</span>
           </div>
+          <MetricComparison v-if="m.comparison && m.valueType !== 'NOT_AVAILABLE'" :metric="m" />
           <div class="meta">{{ period(m.period) }} · {{ m.scope ?? '-' }}</div>
-          <div v-if="m.valueType !== 'NOT_AVAILABLE'" class="mono">{{ m.method ?? '-' }}</div>
+          <div v-if="m.method && m.valueType !== 'NOT_AVAILABLE'" class="meta">{{ m.method }}</div>
         </div>
       </div>
     </div>
   </section>
+  <RelativeChart v-if="tab === 'metrics' && candidate.relativeChart" :chart="candidate.relativeChart" />
   <section v-if="visibleNotes.length" class="part">
     <div class="column">
       <h3 class="rule">주석 · 근거</h3>
