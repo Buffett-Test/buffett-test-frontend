@@ -2,7 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../../App.vue'
 import router from '../../router.js'
-import { FOOTER } from '../../boundary.rules.js'
+import { FOOTER, PUBLIC_FORBIDDEN } from '../../boundary.rules.js'
 import { amount, macroValue, publicPeriod } from '../../utils/format.js'
 
 let page
@@ -20,7 +20,23 @@ async function visit(path, data, status = 200) {
   expect(page.text()).toContain(FOOTER.publicSources)
   expect(page.text().replace(/\s+/g, ' ')).toContain(FOOTER.notice)
   expect(page.find('[href^="/r/"]').exists()).toBe(false)
+  expect(PUBLIC_FORBIDDEN.filter(rule => rule.test(page.text()))).toEqual([])
+  expect(page.text()).not.toContain(FOOTER.share)
+  expect(page.text()).not.toContain('AI가')
 }
+
+it.each([
+  ['/market', { series: [] }, '아직 발표된 값이 없습니다'],
+  ['/companies', { companies: [] }, '검색 결과가 없습니다'],
+])('%s 자료가 없는 응답도 고지와 함께 안내한다', async (path, data, message) => {
+  await visit(path, data)
+  expect(page.text()).toContain(message)
+})
+
+it.each(['/companies', '/companies/005930'])('%s 오류에도 공개 고지와 출처가 남는다', async path => {
+  await visit(path, {}, 500)
+  expect(page.get('[role=alert]').text()).toContain('데이터를 불러오지 못했습니다')
+})
 
 it('금액과 지표를 단위별로 반올림하고 결측과 0을 구별한다', () => {
   expect([1234567000000,500626123000000,52340000000,-159500000000000,0,null].map(amount))
