@@ -157,6 +157,9 @@
   --section-height: 48px;
   --read-step: 24px;
   --metric-size: 88px;
+  /* 명세 1-4 ③ 지표별 비교 괘선 */
+  --comparison-company: 4px;
+  --comparison-mean: 2px;
   --hairline: 1px;
   --turn: 480ms;
   --slide: 200ms;
@@ -189,6 +192,7 @@
 
   /* 그림 세기(그림_배치_계획 2-0) */
   --art-side-opacity: 0.35;
+  --art-public-title-size: 240%; /* 공개 제목 옆 장부와 돋보기, 그림 배치 2-2 */
   --art-footer-opacity: 0.4;
   --art-under-text-max: 0.08; /* 문단이 놓이는 곳의 상한(세기 2) */
 }

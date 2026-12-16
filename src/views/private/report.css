@@ -183,6 +183,7 @@ body:has(.letter) { margin: 0; }
   .letter header { transition: transform var(--slide) var(--curve); }
   .letter .draw circle { stroke-dasharray: 1; animation: trace var(--draw) var(--curve); }
   .letter .draw .amount > :last-child { animation: print-value var(--turn); }
+  .letter .draw .comparison i { animation: extend-bar var(--draw) var(--curve); }
   ::view-transition-group(*) { animation-duration: var(--turn); animation-timing-function: var(--curve); }
   ::view-transition-group(company) { z-index: 2; }
   ::view-transition-old(root) { animation: fold-page var(--turn) both; }
@@ -195,3 +196,4 @@ body:has(.letter) { margin: 0; }
 ::view-transition { background: var(--paper); }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes print-value { from { opacity: .5; } }
+@keyframes extend-bar { from { transform: scaleX(0); } }

@@ -80,6 +80,10 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     expect(paper).toMatch(/@media print[^{]*\{[^@]*body::before[^@]*display:\s*none/)
   })
 
+  it('공개 제목의 장부·돋보기는 기존 배경 높이 160%의 1.5배다', () => {
+    expect(tokens['--art-public-title-size']).toBe('240%')
+  })
+
   it('설계 §2 하한: 가장 작은 글자 16px, 누름 44px', () => {
     expect(tokens['--fs-meta']).toBe('16px')
     expect(tokens['--min-text']).toBe('16px')

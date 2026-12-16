@@ -11,7 +11,36 @@ function retag(candidate, companyId, name) {
   return { ...copy, companyId, name }
 }
 
-/** { demo, demo-2, demo-3, demo-long } — 토큰 이름별 응답 */
+// 설계 §4-1과 #32의 제안 형식. 공개 mock과 분리하고 실제 응답에는 합치지 않는다.
+function chartCandidate(candidate, sector) {
+  // 주마다 다른 합성 변동을 더해 기준선 교차와 두 선이 겹치는 구간을 확인한다.
+  const changes = [0, 8, -5, 11, -3, -13, 4, 6, -8, 13, -4, 2, -9, 4, -6, 1, 5]
+  const points = Array.from({ length: 53 }, (_, week) => ({
+    date: new Date(Date.UTC(2025, 11, 19 + 7 * week)).toISOString().slice(0, 10),
+    stock: 1 + (Math.round(48 * Math.sin(week / 5) + 21 * Math.sin(week / 2) + (sector ? 1 : -1) * week)
+      + changes[week % changes.length]) / 1000,
+    ...(sector ? { sector: 1 + (Math.round(31 * Math.sin(week / 6) + week)
+      + changes[(week * 3) % changes.length]) / 1000 } : {}),
+  }))
+  candidate.relativeChart = {
+    baseline: '시장 평균', market: 'KOSPI', sector,
+    from: points[0].date, to: points.at(-1).date, points,
+  }
+  // B03의 ROE는 이미 백분율이다. 공개 거시 지표의 소수 비율과 단위가 다르다.
+  const means = { PER: [15.3, 13.4], PBR: [0.96, 1.3], ROE: [8.2, 10.7] }
+  for (const metric of candidate.metrics) {
+    if (metric.valueType === 'NOT_AVAILABLE' || !means[metric.name]) continue
+    const [marketValue, sectorValue] = means[metric.name]
+    metric.comparison = {
+      statistic: 'MEAN',
+      market: { label: 'KOSPI', value: marketValue, count: 158 },
+      sector: sector ? { label: sector, value: sectorValue, count: 12 } : null,
+    }
+  }
+  return candidate
+}
+
+/** 토큰 이름별 합성 응답 */
 export function reportDemos(example) {
   const [first] = example.candidates
   const report = candidates => ({ ...structuredClone(example), candidates })
@@ -30,6 +59,10 @@ export function reportDemos(example) {
 
   return {
     demo: structuredClone(example),
+    'demo-chart': report([
+      chartCandidate(structuredClone(first), '반도체 장비·소재'),
+      chartCandidate(retag(first, '0009K0', '합성기업'), null),
+    ]),
     'demo-2': report([structuredClone(first), retag(first, '000660', 'SK하이닉스')]),
     // 360px 세 칸에서 두 줄로 줄바꿈될 긴 이름 둘(명세 1-1: 말줄임 없이 줄바꿈).
     // 셋째는 구성종목 중 가장 긴 이름이라 후보 머리 44px 한 줄도 넘는다(두 줄 균형, 사용자 결정 2026-12-16)

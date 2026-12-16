@@ -175,6 +175,53 @@ describe('리포트 내용 (G2·G5)', () => {
   })
 })
 
+describe('영문 포함 종목코드 (G2)', () => {
+  it.each(['0009K0', '0126Z0', '0158S0', '0009k0'])('%s 후보 선택, 탭 전환, 지표 해시 직접 진입', async code => {
+    const report = JSON.parse(JSON.stringify(example).replaceAll('005930', code))
+    const [candidate] = report.candidates
+    respond(200, report)
+    const { wrapper, router } = await open('/r/demo')
+    const expectMetrics = view => {
+      expect(panel(view).isVisible()).toBe(true)
+      for (const text of [candidate.name, code, '당시 지표']) expect(panel(view).text()).toContain(text)
+    }
+
+    await tab(wrapper, candidate.name).trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.hash).toBe(`#${code}-metrics`)
+    expectMetrics(wrapper)
+
+    await tab(wrapper, '근거').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.hash).toBe(`#${code}-evidence`)
+    expect(panel(wrapper).isVisible()).toBe(true)
+    for (const text of [candidate.name, code, '출처']) expect(panel(wrapper).text()).toContain(text)
+
+    await tab(wrapper, '지표').trigger('click')
+    await flushPromises()
+    expectMetrics(wrapper)
+    wrapper.unmount()
+
+    const { wrapper: direct } = await open(`/r/demo#${code}-metrics`)
+    expectMetrics(direct)
+    direct.unmount()
+  })
+
+  it.each(['0009K', '0009K00', '0009_0', '0126Z0', '0009k0'])('미등록 또는 잘못된 코드 %s의 상세는 닫혀 있다', async code => {
+    respond(200, JSON.parse(JSON.stringify(example).replaceAll('005930', '0009K0')))
+    const { wrapper } = await open(`/r/demo#${code}-metrics`)
+    expect(panel(wrapper).isVisible()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('허용 목록 밖의 탭은 열리지 않는다', async () => {
+    respond(200, JSON.parse(JSON.stringify(example).replaceAll('005930', '0009K0')))
+    const { wrapper } = await open('/r/demo#0009K0-sources')
+    expect(panel(wrapper).isVisible()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('여러 후보 동작 (명세 1-1-1, 합성 변형 demo-3)', () => {
   const three = reportDemos(example)['demo-3']
   const [a, b] = three.candidates

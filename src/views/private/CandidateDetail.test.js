@@ -22,7 +22,91 @@ const candidate = {
 }
 const show = tab => mount(CandidateDetail, { props: { candidate, tab } })
 
+describe('시장 대비 움직임 (A05 §4-1)', () => {
+  const points = [
+    { date: '2025-12-19', stock: 1, sector: 1 },
+    { date: '2026-12-18', stock: 1.042, sector: 0.987, price: 71234 },
+  ]
+  const chart = { baseline: '시장 평균', sector: '반도체', points }
+  const render = (relativeChart, tab = 'metrics') => mount(CandidateDetail, {
+    props: { candidate: { ...candidate, relativeChart }, tab },
+  })
+  const region = '[role=region][aria-label="시장 대비 움직임"]'
+
+  it.each(['반도체', null])('섹터(%s) 유무와 관계없이 범례 아래에서 기준선의 의미를 설명한다', sector => {
+    const text = render({ ...chart, sector }).get(region).text()
+    expect(text).toMatch(/관찰 후보.*시작일부터 그 시점까지의 등락률.*기준선 위.*시장 평균보다 높고.*아래.*낮습니다.*한국거래소/)
+  })
+
+  it('지표와 근거 사이에 세 선의 범례·기간·출처를 표시하고 원시 수치와 툴팁을 숨긴다', () => {
+    const page = render(chart)
+    expect(page.text()).toMatch(/당시 지표.*시장 대비 움직임.*주석 · 근거/)
+    const part = page.get(region)
+    for (const label of ['최근 1년', '시장 평균', '관찰 후보', '섹터 평균', '한국거래소 통계정보를 가공해 만든 상대 움직임입니다']) {
+      expect(part.text()).toContain(label)
+    }
+    expect(part.html()).not.toContain('71234')
+    expect(part.text().replace('최근 1년','')).not.toMatch(/\d/)
+    expect(part.find('[role=tooltip], [title]').exists()).toBe(false)
+    expect(part.get('[role=img]').attributes('aria-label')).toContain('섹터 평균')
+  })
+
+  it.each([null, '기타'])('섹터가 %s이면 선과 범례 모두 제외한다', sector => {
+    const part = render({ ...chart, sector }).get(region)
+    expect(part.text()).not.toContain('섹터 평균')
+    expect(part.get('[role=img]').attributes('aria-label')).not.toContain('섹터 평균')
+  })
+
+  it('근거 탭, 데이터 없음, 한 점, 기준값이 1이 아닌 시세 자료에는 차트를 만들지 않는다', () => {
+    expect(render(chart, 'evidence').find(region).exists()).toBe(false)
+    for (const data of [undefined, { ...chart, points: points.slice(0,1) },
+      { ...chart, points: [{ ...points[0], stock: 70000 }, points[1]] }]) {
+      expect(render(data).text()).not.toContain('시장 대비 움직임')
+    }
+  })
+})
+
+describe('지표별 비교 막대', () => {
+  const comparison = {
+    statistic: 'MEAN', market: { value: 15.3, count: 158 }, sector: { value: 13.4, count: 12 },
+  }
+  const render = (changes = {}, tab = 'metrics') => mount(CandidateDetail, {
+    props: { candidate: { ...candidate, metrics: [{ ...candidate.metrics[0], comparison, ...changes }] }, tab },
+  })
+  const group = '[role=group][aria-label="PER 비교"]'
+
+  it('기업과 두 평균을 이름·같은 단위로 읽을 수 있고 근거 탭에는 표시하지 않는다', () => {
+    const part = render().get(group)
+    expect(part.text()).toMatch(/해당 기업\s*12.0배\s*시장 평균\s*15.3배\s*섹터 평균\s*13.4배/)
+    expect(render({}, 'evidence').find(group).exists()).toBe(false)
+    expect(render({ comparison: null }).find(group).exists()).toBe(false)
+    expect(render({ valueType: 'NOT_AVAILABLE' }).find(group).exists()).toBe(false)
+  })
+
+  it.each([null, { value: 11, count: 4 }])('섹터 없음 또는 표본 부족 시 두 줄만 보인다', sector => {
+    const part = render({ comparison: { ...comparison, sector } }).get(group)
+    expect(part.text()).toContain('시장 평균')
+    expect(part.text()).not.toContain('섹터 평균')
+  })
+
+  it('음수는 글자로만, 0은 결측과 구분해 표시한다', () => {
+    const negative = render({ value: -3 }).get(group)
+    expect(negative.text()).toContain('-3.0배')
+    expect(negative.findAll('[aria-hidden=true]')).toHaveLength(2)
+    const zero = render({ value: 0, comparison: { ...comparison, market: { value: 0, count: 12 }, sector: null } }).get(group)
+    expect(zero.text()).toContain('0.0배')
+    expect(zero.html()).not.toMatch(/NaN|Infinity/)
+  })
+})
+
 describe('후보 상세', () => {
+  it('당시 지표에 값·기간·범위·계산 방법을 모두 보이고, 산출 불가는 값 대신 사유를 보인다 (A05 §4)', () => {
+    const text = show('metrics').text()
+    expect(text).toMatch(/12.0배.*2025년 사업연도 · 연결.*420조원 ÷ 35조원/)
+    expect(text).toContain('산출 불가 — 자유현금흐름 자료 없음')
+    expect(text.split(candidate.metrics[1].method).length - 1).toBe(1)
+  })
+
   it('같은 기업의 근거 태그는 각주 번호로 바뀌고, 다른 기업 태그는 그대로 남는다', () => {
     const wrapper = show('metrics')
     expect(wrapper.text()).toContain('이익 대비 12배다.')
@@ -40,6 +124,25 @@ describe('후보 상세', () => {
     expect(text).toContain('당시 지표')
     expect(text).not.toContain('가격 문장')
     expect(wrapper.findAll('h4').map(h => h.text())).toEqual(['1 E01 연결 재무', '2 E02 부문 정보'])
+  })
+
+  it.each(['0009K0', '0126Z0', '0158S0', '0009k0'])('%s의 등록 근거만 각주와 근거 목록으로 표시한다', companyId => {
+    const untouched = ['[000660/E01]', '[0009K/E01]', '[0009K00/E01]', `[${companyId}/E99]`]
+    const wrapper = mount(CandidateDetail, { props: {
+      candidate: {
+        ...candidate, companyId,
+        selectionReason: `선정 문장 [${companyId}/E02] [${companyId}/E01] ${untouched.join(' ')}`,
+      },
+      tab: 'metrics',
+    } })
+    const text = wrapper.text()
+    expect(text).not.toContain(`[${companyId}/E01]`)
+    expect(text).not.toContain(`[${companyId}/E02]`)
+    for (const tag of untouched) expect(text).toContain(tag)
+    expect(wrapper.get('[role=img][aria-label="근거 E01, E02"]').text()).toBe('1,2')
+    expect(text).toContain('1 E01 연결 재무')
+    expect(text).toContain('2 E02 부문 정보')
+    expect(text).not.toContain('3 E16 시세')
   })
 
   it('산출할 수 없는 지표는 값 대신 사유를 보인다', () => {

@@ -11,9 +11,46 @@ const demos = reportDemos(example)
 const texts = candidate => Object.values(candidate).filter(v => typeof v === 'string').join(' ')
 
 describe('합성 리포트 변형 (개선계획 M2)', () => {
+  it('demo-chart는 발급 당시 시세 기준일에 끝나는 주별 상대값과 섹터 생략 사례를 제공한다', () => {
+    const [full, limited] = demos['demo-chart'].candidates
+    const { baseline, from, to, points } = full.relativeChart
+    expect(baseline).toBe('시장 평균')
+    expect(points).toHaveLength(53)
+    expect(points[0]).toEqual({ date: from, stock: 1, sector: 1 })
+    expect(points.at(-1).date).toBe(to)
+    expect(to).toBe('2026-12-18')
+    expect(points.every((p, i) => p.stock > 0 && p.sector > 0 &&
+      (!i || Date.parse(p.date) - Date.parse(points[i-1].date) === 7 * 86400000))).toBe(true)
+    expect(points.some(p => p.stock < 1)).toBe(true)
+    expect(points.some(p => p.stock > 1)).toBe(true)
+    expect(limited.relativeChart.sector).toBeNull()
+    expect(limited.relativeChart.points.every(p => !('sector' in p))).toBe(true)
+  })
+
+  it('demo-chart는 지표와 같은 단위의 평균, 표본 수, 섹터 없음과 산출 불가를 구분한다', () => {
+    const [full, limited] = demos['demo-chart'].candidates
+    for (const metric of full.metrics) {
+      if (metric.valueType === 'NOT_AVAILABLE') {
+        expect(metric.comparison).toBeUndefined()
+        continue
+      }
+      expect(metric.comparison.statistic).toBe('MEAN')
+      expect(metric.comparison.market.count).toBeGreaterThan(metric.comparison.sector.count)
+      expect(metric.comparison.sector.count).toBeGreaterThanOrEqual(5)
+      expect(limited.metrics.find(m => m.name === metric.name).comparison.sector).toBeNull()
+    }
+    expect(full.metrics.find(m => m.name === 'ROE').comparison.market.value).toBe(8.2)
+  })
+
   it('demo는 원본 그대로이고, 변형을 만들어도 원본은 바뀌지 않는다', () => {
     expect(demos.demo).toEqual(read())
     expect(example).toEqual(read())
+  })
+
+  it('demo-chart 두 번째 후보는 영문 포함 종목코드와 해당 근거 태그를 제공한다', () => {
+    const [, candidate] = demos['demo-chart'].candidates
+    expect(candidate.companyId).toBe('0009K0')
+    expect(candidate.selectionReason).toContain('[0009K0/E02]')
   })
 
   it.each([['demo-2', 2], ['demo-3', 3]])('%s 는 후보 %i개, 종목코드가 서로 다르고 첫 후보는 원본', (name, count) => {
@@ -35,7 +72,7 @@ describe('합성 리포트 변형 (개선계획 M2)', () => {
   it('복제한 후보의 근거 태그는 그 후보의 종목코드만 가리킨다', () => {
     for (const report of Object.values(demos)) {
       for (const candidate of report.candidates) {
-        const codes = [...texts(candidate).matchAll(/\[(\d{6})\/E\d+\]/g)].map(m => m[1])
+        const codes = [...texts(candidate).matchAll(/\[([A-Za-z0-9]{6})\/E\d+\]/g)].map(m => m[1])
         expect(codes.length).toBeGreaterThan(0)
         expect(new Set(codes)).toEqual(new Set([candidate.companyId]))
       }

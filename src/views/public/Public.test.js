@@ -4,6 +4,7 @@ import App from '../../App.vue'
 import router from '../../router.js'
 import { FOOTER, PUBLIC_FORBIDDEN } from '../../boundary.rules.js'
 import { amount, macroValue, publicPeriod } from '../../utils/format.js'
+import { publicResponse } from '../../mocks/public.js'
 
 let page
 afterEach(() => {
@@ -57,7 +58,7 @@ it('소개에서 두 화면으로 이동할 수 있다', async () => {
   expect(fetch).not.toHaveBeenCalled()
 })
 
-it('최신 관측값만 보이고 발표 전 지표와 최근 수집 시각을 구별한다', async () => {
+it('관측 시점이 한 개뿐이면 추이를 만들지 않고 발표 전 지표와 최근 수집 시각을 구별한다', async () => {
   await visit('/market', { series: [
     {key:'BASE_RATE',name:'기준금리',unit:'RATIO',points:[{value:0.09},{value:0.025,period:'2026-11'}], fetchedAt:'2026-12-12T22:02:05+09:00'},
     {key:'CPI',name:'물가',points:[], fetchedAt:'2026-12-11T22:02:05+09:00'}
@@ -65,7 +66,78 @@ it('최신 관측값만 보이고 발표 전 지표와 최근 수집 시각을 �
   expect(fetch.mock.calls[0][0]).toBe('/api/data/v1/public/macro')
   for (const value of ['2.5%', '2026-11','아직 발표된 값이 없습니다','2026-12-12 22:02']) expect(page.text()).toContain(value)
   expect(page.text()).not.toContain('9.0%')
+  expect(page.find('[role=slider]').exists()).toBe(false)
   expect(page.get('[href="https://ecos.bok.or.kr/"]').attributes('rel')).toContain('noreferrer')
+})
+
+it('시장 흐름은 공개 API 하나로 다섯 추이와 최신값을 표시한다', async () => {
+  const [, data] = publicResponse('macro')
+  await visit('/market', data)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls[0][0]).toBe('/api/data/v1/public/macro')
+  const plots = page.findAll('[role=slider]')
+  expect(plots).toHaveLength(5)
+  data.series.forEach((item, i) => {
+    const last = item.points.at(-1)
+    expect(plots[i].attributes('aria-label')).toContain(item.name)
+    expect(plots[i].attributes('aria-valuetext')).toBe(publicPeriod(last.period) + ' · ' + macroValue(last.value, item.unit))
+    expect(page.text()).toContain(macroValue(last.value, item.unit))
+  })
+  expect(page.text()).toContain('최근 1년')
+  expect(page.text()).not.toContain(' ~ ')
+  expect(plots[4].findAll('[data-part="zero"]')).toHaveLength(1)
+})
+
+it('세로축에 높은 값부터 낮은 값 순으로 표시하고 막대의 0 기준을 포함한다', async () => {
+  await visit('/market', publicResponse('macro')[1])
+  const axes = page.findAll('[data-part=y-axis]')
+  expect(axes).toHaveLength(5)
+  const ticks = i => axes[i].findAll('[data-part=tick]').map(t => t.text())
+  expect(ticks(0)).toEqual(['3.3%', '2.5%'])
+  expect(ticks(2)).toEqual(['1,385.2원', '1,332.2원'])
+  expect(ticks(3)).toEqual(['2.4%', '0.0%'])
+  expect(ticks(4)).toEqual(['0.6%', '0.0%', '-0.2%'])
+  await page.get('[role=slider][aria-label^="GDP"]').trigger('keydown', { key:'Home' })
+  expect(ticks(4)).toEqual(['0.6%', '0.0%', '-0.2%'])
+})
+
+it('화살표와 Home·End로 과거 분기의 0과 음수를 확인해도 최신값은 유지한다', async () => {
+  await visit('/market', publicResponse('macro')[1])
+  const plot = page.get('[role=slider][aria-label^="GDP"]')
+  for (const [key, label] of [
+    ['ArrowLeft','2026년 2분기 · 0.0%'], ['ArrowLeft','2026년 1분기 · -0.2%'],
+    ['Home','2025년 4분기 · 0.3%'], ['End','2026년 3분기 · 0.6%'],
+  ]) {
+    await plot.trigger('keydown', { key })
+    expect(plot.attributes('aria-valuetext')).toBe(label)
+    expect(page.text()).toContain(label)
+    expect(page.text()).toContain('0.6%')
+  }
+})
+
+it('관측값이 모두 같아도 좌표가 유효하고 결측값은 0으로 채우지 않는다', async () => {
+  await visit('/market', { series: [{ key:'BASE_RATE', name:'기준금리', unit:'RATIO', points:[
+    {period:'2026-09',value:0.025}, {period:'2026-10',value:null}, {period:'2026-11',value:0.025},
+  ] }] })
+  const plot = page.get('[role=slider]')
+  expect(plot.html()).not.toMatch(/NaN|Infinity/)
+  expect(page.get('[data-part=y-axis]').text()).toBe('2.5%')
+  await plot.trigger('keydown', { key:'ArrowLeft' })
+  expect(plot.attributes('aria-valuetext')).toBe('2026-09 · 2.5%')
+})
+
+it('일별 자료의 관측일 간격에 맞춰 가장 가까운 값을 고르고 포인터가 나가면 최신으로 돌아간다', async () => {
+  await visit('/market', { series: [{key:'USD_KRW', name:'환율', unit:'KRW_PER_USD', points:[
+    {period:'2026-12-04',value:1350}, {period:'2026-12-07',value:1320}, {period:'2026-12-08',value:1330},
+  ]}] })
+  const plot = page.get('[role=slider]')
+  vi.spyOn(plot.element,'getBoundingClientRect').mockReturnValue({left:20,width:300})
+  await plot.trigger('pointermove', { clientX:110, pointerType:'mouse' })
+  expect(plot.attributes('aria-valuetext')).toBe('2026-12-04 · 1,350.0원')
+  await plot.trigger('pointerdown', { clientX:245, pointerType:'touch' })
+  expect(plot.attributes('aria-valuetext')).toBe('2026-12-07 · 1,320.0원')
+  await plot.trigger('pointerleave', { pointerType:'mouse' })
+  expect(plot.attributes('aria-valuetext')).toBe('2026-12-08 · 1,330.0원')
 })
 
 it('시장과 검색어를 함께 적용하고 코드의 앞자리 0을 유지한다', async () => {

@@ -1,12 +1,13 @@
 <script setup>
 import { dateTime, macroValue, publicPeriod } from '../../utils/format.js'
 import PublicData from './PublicData.vue'
+import MacroTrend from './MacroTrend.vue'
 
 const order = ['BASE_RATE','KTB_3Y','USD_KRW','CPI','GDP_QOQ']
 function indicators(series) {
   return order.map(key => {
     const item = series.find(s => s.key === key)
-    return item && { ...item, latest: item.points.at(-1) }
+    return item && { ...item, latest: item.points.findLast(p => Number.isFinite(p.value)) }
   }).filter(Boolean)
 }
 
@@ -21,7 +22,10 @@ function latestTime(series) {
       <section v-for="item in indicators(data.series)" :key="item.key">
         <strong v-if="item.latest">{{ macroValue(item.latest.value, item.unit) }}</strong>
         <h2>{{ item.name }}</h2>
-        <span v-if="item.latest" class="number">{{ publicPeriod(item.latest.period) }}</span>
+        <template v-if="item.latest">
+          <span class="number">{{ publicPeriod(item.latest.period) }}</span>
+          <MacroTrend :item="item" />
+        </template>
         <p v-else>아직 발표된 값이 없습니다</p>
       </section>
     </div>

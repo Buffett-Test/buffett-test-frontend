@@ -12,7 +12,7 @@ watch(() => route.path, () => {
   <RouterView v-if="$route.name === 'report'" />
   <div v-else class="appendix">
     <header>
-      <RouterLink to="/">버핏 테스트</RouterLink>
+      <RouterLink to="/" lang="en">Buffett-Test</RouterLink>
       <nav aria-label="주 메뉴">
         <RouterLink to="/">소개</RouterLink>
         <RouterLink to="/market">시장 흐름</RouterLink>
