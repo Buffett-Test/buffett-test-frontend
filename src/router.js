@@ -10,13 +10,14 @@ const router = createRouter({
     { path: '/companies', component: () => import('./views/public/CompanyListView.vue') },
     { path: '/companies/:stockCode', component: () => import('./views/public/CompanyDetailView.vue'), props: true },
     // 비공개 영역: A05 요구사항은 A, B05 시각 디자인·우선 구현은 B. 토큰 링크로만 접근
-    { path: '/r/:token', component: () => import('./views/private/ReportView.vue') },
+    // 빈 링크와 잘못 나뉜 링크도 동일한 비공개 오류 화면에서 처리한다.
+    { path: '/r/:token(.*?)?', name: 'report', component: () => import('./views/private/ReportView.vue') },
   ],
 })
 
 router.afterEach(to => {
   const robots = document.querySelector('meta[name="robots"]')
-  if (!to.params.token) robots?.remove()
+  if (to.name !== 'report') robots?.remove()
   else if (!robots) {
     const tag = document.createElement('meta')
     tag.name = 'robots'

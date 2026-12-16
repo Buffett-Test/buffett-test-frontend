@@ -58,6 +58,20 @@ describe('화면 준비 상태 data-state (게이트 READY 약속, 작업규칙 
 })
 
 describe('리포트 접근 (G3)', () => {
+  it('토큰 변경 전의 늦은 정상 응답이 새 토큰의 404를 덮지 않는다', async () => {
+    let finish
+    globalThis.fetch = vi.fn(() => new Promise(resolve => { finish = resolve }))
+    const { wrapper, router } = await open('/r/first')
+    respond(404, { error: 'REPORT_NOT_FOUND' })
+    await router.push('/r/revoked')
+    await flushPromises()
+    finish({ status: 200, ok: true, json: async () => example })
+    await flushPromises()
+    expect(wrapper.attributes('data-state')).toBe('missing')
+    expect(wrapper.text()).not.toContain(example.summary)
+    wrapper.unmount()
+  })
+
   it('404면 "열 수 없는 리포트입니다" 한 문구만 보인다', async () => {
     respond(404, { error: 'REPORT_NOT_FOUND' })
     const { wrapper } = await open('/r/nope')
@@ -65,11 +79,11 @@ describe('리포트 접근 (G3)', () => {
     expect(wrapper.find('[role=tablist]').exists()).toBe(false)
   })
 
-  it('토큰을 인코딩해 리포트 API로 요청하고 Referer를 보내지 않는다', async () => {
+  it('리포트 API에만 요청하고 Referer를 보내지 않는다', async () => {
     respond(404, {})
-    await open('/r/ab%2Fcd')
+    await open('/r/ab_cd-12')
     const [url, options] = fetch.mock.calls[0]
-    expect(url).toBe('/api/evaluation/v1/reports/ab%2Fcd')
+    expect(url).toBe('/api/evaluation/v1/reports/ab_cd-12')
     expect(options).toMatchObject({ referrerPolicy: 'no-referrer', cache: 'no-store' })
   })
 
@@ -108,7 +122,7 @@ describe('리포트 내용 (G2·G5)', () => {
     expect(text).toContain(example.summary)
     expect(text).toContain(example.batchId)
     expect(text).toContain('평가 기준')
-    expect(text).toContain('AI가 공개 자료를 바탕으로 작성한 분석입니다')
+    expect(text).toContain('AI가 공개 자료를 바탕으로 작성한 분석입니다. 수치와 근거는 아래 출처에서 확인할 수 있습니다.')
     expect(text).toContain('투자 권유가 아닙니다')
   })
 
@@ -223,5 +237,8 @@ describe('바닥글 필수 문구 (G5, 설계 §2·명세 0-3, 개선계획 M3)'
     globalThis.fetch = vi.fn(() => new Promise(() => {}))
     const { wrapper } = await open('/r/x')
     expect(flat(wrapper)).toContain(FOOTER.notice)
+    expect(flat(wrapper)).toContain(FOOTER.reportSources)
+    expect(flat(wrapper)).toContain(FOOTER.share)
+    expect(flat(wrapper)).not.toContain('AI가')
   })
 })

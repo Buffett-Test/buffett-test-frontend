@@ -13,20 +13,27 @@ const status = ref('loading')
 const retry = ref(0)
 
 watch([() => route.params.token, retry], async ([token], _, cleanup) => {
+  report.value = null
+  // B03 URL 안전 문자만 허용한다. 길이와 유효성은 서버에서 확인한다.
+  if (!token || !/^[A-Za-z0-9_-]+$/.test(token)) {
+    status.value = 'missing'
+    return
+  }
   const controller = new AbortController()
   cleanup(() => controller.abort())
-  report.value = null
   status.value = 'loading'
   try {
     const response = await fetch('/api/evaluation/v1/reports/' + encodeURIComponent(token), {
       signal: controller.signal, cache: 'no-store', referrerPolicy: 'no-referrer',
     })
+    if (controller.signal.aborted) return
     if (response.status === 404) {
       status.value = 'missing'
       return
     }
     if (!response.ok) throw new Error()
     const data = await response.json()
+    if (controller.signal.aborted) return
     if (!data.candidates?.length) throw new Error()
     report.value = data
     status.value = 'ready'

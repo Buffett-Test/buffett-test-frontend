@@ -51,16 +51,26 @@ describe('공개 영역 경계 (G7)', () => {
 describe('검색 노출 범위 (G4, 시스템구조 4-3)', () => {
   // 공개 영역은 검색 노출 가능, 비공개 리포트(/r/)만 막는다(사용자 결정 2026-12-15)
   const conf = readFileSync('nginx.conf', 'utf8').replace(/#.*$/gm, '')
-  const block = path => conf.match(new RegExp('location ' + path.replace(/\//g, '\\/') + ' \\{[^}]*\\}'))?.[0] ?? ''
+  const block = path => conf.split('location ' + path + ' {')[1]?.split('}')[0] ?? ''
+  const page = block('~* ^/r(?:/|$)')
+  const api = block('~* ^/api/evaluation/v1/reports/')
 
-  it('nginx는 /r/에만 X-Robots-Tag noindex를 붙인다', () => {
-    expect(block('/r/')).toMatch(/add_header X-Robots-Tag "noindex, nofollow" always;/)
-    expect(conf.match(/X-Robots-Tag/g)).toHaveLength(1)
+  it('검색 차단과 주소 없는 로그를 비공개 화면과 조회 API에만 적용한다', () => {
+    expect(conf).toContain("log_format report_safe 'status=$status duration=$request_time';")
+    for (const section of [page, api]) {
+      expect(section).toContain('add_header X-Robots-Tag "noindex, nofollow" always;')
+      expect(section).toContain('access_log /var/log/nginx/access.log report_safe;')
+      expect(section).toContain('error_log /dev/null;')
+    }
+    expect(conf.match(/add_header X-Robots-Tag/g)).toHaveLength(2)
+    expect(conf.match(/access_log /g)).toHaveLength(2)
+    expect(api).toContain('proxy_hide_header X-Robots-Tag;')
+    expect(api).toContain('proxy_pass http://gateway:8080;')
   })
 
   it('/r/도 SPA로 index.html을 주고 매번 새 버전을 확인한다', () => {
-    expect(block('/r/')).toMatch(/try_files \$uri \/index\.html;/)
-    expect(block('/r/')).toMatch(/Cache-Control "no-cache"/)
+    expect(page).toContain('try_files /index.html =404;')
+    expect(page).toMatch(/Cache-Control "no-cache"/)
   })
 })
 

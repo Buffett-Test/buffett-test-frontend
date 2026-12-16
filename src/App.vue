@@ -4,12 +4,12 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 watch(() => route.path, () => {
-  if (!route.params.token) window.scrollTo(0, 0)
+  if (route.name !== 'report') window.scrollTo(0, 0)
 }, { flush: 'post' })
 </script>
 
 <template>
-  <RouterView v-if="$route.params.token" />
+  <RouterView v-if="$route.name === 'report'" />
   <div v-else class="appendix">
     <header>
       <RouterLink to="/">버핏 테스트</RouterLink>
