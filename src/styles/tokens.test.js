@@ -41,7 +41,7 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     expect(required.filter(name => !(name in tokens))).toEqual([])
   })
 
-  it('버튼·고지·보조 정보 글꼴(--font-ui)은 Pretendard가 맨 앞이다(장치_정리 2절, 고정폭이 영문·숫자에 섞이지 않게)', () => {
+  it('버튼·보조 정보 글꼴(--font-ui)은 Pretendard가 맨 앞이다(장치_정리 2절, 고정폭이 영문·숫자에 섞이지 않게)', () => {
     expect(tokens['--font-ui']?.split(',')[0].trim()).toBe('Pretendard')
   })
 
