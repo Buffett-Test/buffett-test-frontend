@@ -58,10 +58,8 @@ const visibleNotes = computed(() => props.tab === 'metrics'
             <span v-if="m.valueType === 'NOT_AVAILABLE'">산출 불가 — {{ m.method }}</span>
             <span v-else><span class="figure">{{ m.value?.toFixed(1) ?? '-' }}</span>{{ m.unit }}</span>
           </div>
-          <template v-if="m.valueType !== 'NOT_AVAILABLE'">
-            <div class="meta">{{ period(m.period) }} · {{ m.scope ?? '-' }}</div>
-            <div class="mono">{{ m.method ?? '-' }}</div>
-          </template>
+          <div class="meta">{{ period(m.period) }} · {{ m.scope ?? '-' }}</div>
+          <div v-if="m.valueType !== 'NOT_AVAILABLE'" class="mono">{{ m.method ?? '-' }}</div>
         </div>
       </div>
     </div>

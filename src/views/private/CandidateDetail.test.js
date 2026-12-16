@@ -49,6 +49,14 @@ describe('후보 상세', () => {
     expect(text).toContain('12.0배')
   })
 
+  // 사용자 결정 2026-12-16: 산출 불가 지표도 기간·범위 줄을 다른 칸과 같이 둔다. 값이 있으면 그대로, 없으면(null) "-"
+  it('산출 불가 지표도 기간·범위를 보이고, 없으면 "-"(명세 1-4 ③ 예시, 표기 규칙 null → -)', () => {
+    expect(show('metrics').text()).toMatch(/산출 불가 — 자유현금흐름 자료 없음\s*-\s*·\s*-/)
+    const withPeriod = { ...candidate, metrics: [{ ...candidate.metrics[1], period: 'FY2024', scope: '연결 지배주주' }] }
+    const text = mount(CandidateDetail, { props: { candidate: withPeriod, tab: 'metrics' } }).text()
+    expect(text).toContain('2024년 사업연도 · 연결 지배주주')
+  })
+
   it('당시 지표의 기간은 한글로 보인다(표기_격자_규칙 7절 #3)', () => {
     const text = show('metrics').text()
     expect(text).toContain('2025년 사업연도')
