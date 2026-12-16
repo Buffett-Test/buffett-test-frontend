@@ -1,0 +1,178 @@
+/* 글꼴은 서브셋 woff2만 서빙한다(디자인_체계_융합 3-9, 2026-12-15). 파일 이름의 8자리는 내용 해시라
+   nginx가 1년 immutable로 캐시한다. 글꼴을 바꾸면 새 해시 이름으로 넣고 이 파일과 index.html preload를 함께 고친다.
+   마루 부리: KS X 1001(한자 제외, 한글 2,350자) + 라틴. Pretendard: 제작자 공식 서브셋(예약 글꼴 이름 때문에 직접 자르지 않음).
+   *-override: 글꼴 자체의 세로 지표(hhea)를 고정해 운영체제마다 줄 위치가 달라지지 않게 한다(Windows 크롬은 다른 지표를 써서 약 4% 차이가 났다). */
+@font-face {
+  font-family: MaruBuri;
+  src: url('/fonts/MaruBuri-Regular.96d0d2a9.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  ascent-override: 80%;
+  descent-override: 20%;
+  line-gap-override: 34.5%;
+}
+@font-face {
+  font-family: MaruBuri;
+  src: url('/fonts/MaruBuri-SemiBold.cbaae9e3.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+  ascent-override: 80%;
+  descent-override: 20%;
+  line-gap-override: 34.5%;
+}
+@font-face {
+  font-family: Pretendard;
+  src: url('/fonts/Pretendard-Regular.subset.01dd7315.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  ascent-override: 95.2%;
+  descent-override: 24.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: Pretendard;
+  src: url('/fonts/Pretendard-SemiBold.subset.4247dc5e.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+  ascent-override: 95.2%;
+  descent-override: 24.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: InstrumentSerif;
+  src: url('/fonts/InstrumentSerif-Regular.5a2e1d00.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: FragmentMono;
+  src: url('/fonts/FragmentMono-Regular.82634742.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: InterTight;
+  src: url('/fonts/InterTight-Italic.4103f638.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* 대체 글꼴 크기 맞춤 (2026-12-15, 디자인_체계_융합 3-9).
+   웹 글꼴이 오기 전에 보이는 시스템 글꼴의 글자 폭과 줄 위치를 웹 글꼴에 맞춰, 글꼴이 바뀔 때 줄바꿈·높이가 덜 흔들리게 한다.
+   size-adjust = 같은 예시 문장의 평균 글자 폭 비율(웹 글꼴 ÷ 대체 글꼴), *-override = 웹 글꼴 hhea 지표 ÷ size-adjust.
+   브라우저 확인(Windows 크롬, 19px): 한 줄 폭 차이 맞춤 전 4~33% → 맞춤 후 0.3% 이내(Instrument Serif만 1.8%), 문단 높이 같음.
+   잰 대체 글꼴은 Windows·macOS에 있는 것뿐이다. iOS·Android 기본 글꼴은 맞추지 못했으므로 글꼴 목록 뒤에 그대로 둔다.
+   글꼴 목록을 정할 때 각 웹 글꼴 바로 뒤에 '<이름> Fallback'을 둔다. 예: MaruBuri, 'MaruBuri Fallback', serif
+   InterTight는 맞추지 않았다. 웹 글꼴을 바꾸면 이 값도 다시 잰다. */
+@font-face {
+  font-family: 'MaruBuri Fallback';
+  src: local('Batang'), local('바탕'), local('Malgun Gothic'), local('맑은 고딕');
+  size-adjust: 95%;
+  ascent-override: 84.2%;
+  descent-override: 21.1%;
+  line-gap-override: 36.3%;
+}
+@font-face {
+  font-family: 'Pretendard Fallback';
+  src: local('Malgun Gothic'), local('맑은 고딕');
+  size-adjust: 85.7%;
+  ascent-override: 111.1%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'FragmentMono Fallback';
+  src: local('Courier New');
+  size-adjust: 103%;
+  ascent-override: 92.2%;
+  descent-override: 24.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'InstrumentSerif Fallback';
+  src: local('Times New Roman');
+  size-adjust: 76.5%;
+  ascent-override: 129.4%;
+  descent-override: 40.5%;
+  line-gap-override: 0%;
+}
+
+/* 디자인 값의 원본은 이 :root 하나다(사용자 결정 2026-12-15). docs/design 문서는 토큰 이름과 근거만 적는다.
+   근거: 디자인_체계_융합 3절(크기·간격·선·색), 3-8(종이 질감), 장치_정리(카드·그림자 없음, 둥근 모양은 지표 원뿐), 그림_배치_계획 2-0(그림 세기).
+   값을 바꾸면 npm test(tokens.test.js)가 필수 토큰, 16px/44px 하한, 글자 대비 4.5:1, 대체 글꼴 순서를 다시 확인한다. */
+:root {
+  /* 색 3-4. 바탕 두 값은 그림을 받은 뒤 다시 정한다 [임시]. 그림(public/images)은 --ink·--paper로 칠했으므로 둘을 바꾸면 그림도 다시 칠한다 */
+  --paper: #F4EFE4;
+  --paper-2: #ECE5D6;
+  --ink: #191715;
+  --ink-body: #3A352F; /* 본문만 한 단계 부드럽게, 제목·숫자는 --ink */
+  --ink-2: #5F584F;
+  --blue: #23406D; /* 각주 번호·원문 링크만 */
+
+  /* 글꼴 역할(장치_정리 2절). 각 웹 글꼴 바로 뒤에 크기 맞춘 대체 글꼴 */
+  --font-title: InstrumentSerif, 'InstrumentSerif Fallback', MaruBuri, 'MaruBuri Fallback', serif;
+  --font-figure: InstrumentSerif, 'InstrumentSerif Fallback', serif;
+  --font-label: FragmentMono, 'FragmentMono Fallback', Pretendard, 'Pretendard Fallback', monospace;
+  --font-sub: InterTight, Pretendard, 'Pretendard Fallback', sans-serif;
+  --font-body: MaruBuri, 'MaruBuri Fallback', serif;
+  --font-ui: Pretendard, 'Pretendard Fallback', sans-serif; /* 버튼·고지·보조 정보(장치_정리 2절). 영문·숫자도 고정폭이 아니게 */
+
+  /* 글자 5단계 3-1: 크기 / 줄 간격 / 자간. 중간 크기(26~38)는 두지 않는다 */
+  --fs-meta: 16px;    --lh-meta: 1.5;
+  --fs-body: 19px;    --lh-body: 1.65;  --ls-body: -0.01em;
+  --fs-lead: 24px;    --lh-lead: 1.45;  --ls-lead: -0.02em;
+  --fs-head: 44px;    --lh-head: 1.1;   --ls-head: -0.03em;
+  --fs-display: 64px; --lh-display: 1;  --ls-display: -0.03em;
+  --fw-regular: 400;
+  --fw-strong: 600; /* 판단 소제목 한 곳만. 마루 부리 파일이 400·600뿐 */
+
+  /* 설계 §2 하한(게이트 G6) */
+  --min-text: 16px;
+  --min-target: 44px;
+  --measure: 720px; /* 최대 폭 */
+
+  /* 간격 3-2. 소제목 위 --sp-6, 아래 --sp-3 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 14px;
+  --sp-4: 20px;
+  --sp-5: 32px;
+  --sp-6: 48px;
+  --sp-7: 64px;
+  --gutter: 16px;
+
+  /* 선 3-3 */
+  --rule-color: color-mix(in srgb, var(--ink) 52%, transparent);
+  --rule: 1px solid var(--rule-color);
+  --rule-dot: 1px dotted var(--rule-color);
+  --rule-strong: 1px solid var(--ink);
+  --band: 8px; /* 경계 검은 띠 E, 색은 --ink */
+  --tab-rule: 2px; /* 지표/근거 글자 탭 밑줄 */
+
+  /* 모양: 카드·그림자 없음, 그림 모서리 0, 둥근 모양은 지표 원뿐 */
+  --radius: 0;
+  --radius-circle: 50%;
+  --shadow: none;
+
+  /* 종이 질감 3-8 [시안 값, 360px 캡처로 사용자 확인 후 확정]. 질감 층을 그리는 SVG가 이 값을 읽는다.
+     --ink-2 대비가 4.5:1 밑으로 내려가면 --grain-opacity만 낮춘다(허용 0.2~0.35) */
+  /* 2 고운 입자: fractalNoise 1.6 · 1옥타브, 잉크 #1A1714, 알파 = 0.62 − 1.1 × 노이즈. 타일은 늘리지 않고 그린 크기로 반복한다 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.102 0 0 0 0 0.09 0 0 0 0 0.078 -1.1 0 0 0 0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --grain-size: 180px;
+  --grain-opacity: 0.3;
+  /* 3 얼룩: fractalNoise 0.011 · 3옥타브, 색 #73613F, 알파 = 0.9 × 노이즈 − 0.35 */
+  --stain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.451 0 0 0 0 0.38 0 0 0 0 0.247 0.9 0 0 0 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  --stain-size: 1000px; /* 0.011 × 1000 = 11 정수배라 타일 이음매가 없다(600px은 가로 이음매가 보였음) */
+  --stain-opacity: 0.5;
+  /* 4 가장자리 그늘: 8% (14%에서 바탕 B 질감 대비가 4.5:1 미만이라 낮춤, 사용자 결정 2026-12-16) */
+  --vignette: radial-gradient(75% 75% at 50% 45%, transparent 60%, color-mix(in srgb, #5A4426 8%, transparent) 100%);
+  --press-scale: 1.6; /* 활판 번짐: 큰 제목(44·64)과 괘선만 */
+  --press-frequency: 0.9;
+  --press-blur: 0.25;
+
+  /* 그림 세기(그림_배치_계획 2-0) */
+  --art-side-opacity: 0.35;
+  --art-footer-opacity: 0.4;
+  --art-under-text-max: 0.08; /* 문단이 놓이는 곳의 상한(세기 2) */
+}

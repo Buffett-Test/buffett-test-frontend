@@ -1,0 +1,102 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+// 디자인 값의 원본은 tokens.css 한 곳이다(AGENTS.md 문서 지도). 이 테스트는 그 약속과 대비 기준을 지킨다.
+// 화면 파일에 값을 직접 쓰지 않았는지는 raw-values.test.js 한 곳에서 본다(개선계획 R5, 중복 제거 2026-12-16).
+const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+const tokens = Object.fromEntries([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]))
+
+function luminance(hex) {
+  const [r, g, b] = hex.match(/\w\w/g).map(h => {
+    const c = parseInt(h, 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// tokens.css의 값은 본격 개발 때 채운다(사용자 결정 2026-12-15). :root가 생기면 아래 검사가 자동으로 켜진다.
+const filled = /:root\s*\{/.test(css)
+
+describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () => {
+  it('디자인_체계_융합 3절의 토큰이 모두 있다', () => {
+    const required = [
+      '--fs-meta', '--fs-body', '--fs-lead', '--fs-head', '--fs-display',
+      '--lh-meta', '--lh-body', '--lh-lead', '--lh-head', '--lh-display',
+      '--ls-body', '--ls-lead', '--ls-head', '--ls-display',
+      '--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--gutter',
+      '--rule', '--rule-dot', '--rule-strong', '--band',
+      '--paper', '--paper-2', '--ink', '--ink-body', '--ink-2', '--blue',
+      '--font-title', '--font-label', '--font-sub', '--font-body', '--font-figure', '--font-ui',
+      '--radius', '--radius-circle', '--shadow', '--min-text', '--min-target',
+      '--fw-regular', '--fw-strong', '--measure', '--tab-rule',
+      '--grain', '--grain-size', '--grain-opacity', '--stain', '--stain-size', '--stain-opacity',
+      '--vignette', '--press-scale', '--press-frequency', '--press-blur',
+      '--art-side-opacity', '--art-footer-opacity', '--art-under-text-max',
+    ]
+    expect(required.filter(name => !(name in tokens))).toEqual([])
+  })
+
+  it('버튼·고지·보조 정보 글꼴(--font-ui)은 Pretendard가 맨 앞이다(장치_정리 2절, 고정폭이 영문·숫자에 섞이지 않게)', () => {
+    expect(tokens['--font-ui']?.split(',')[0].trim()).toBe('Pretendard')
+  })
+
+  it('글꼴 목록은 각 웹 글꼴 바로 뒤에 크기 맞춘 대체 글꼴을 둔다(InterTight 제외)', () => {
+    const fonts = Object.entries(tokens).filter(([name]) => name.startsWith('--font-'))
+    for (const [name, list] of fonts) {
+      for (const face of ['MaruBuri', 'Pretendard', 'FragmentMono', 'InstrumentSerif']) {
+        const items = list.split(',').map(s => s.trim().replace(/'/g, ''))
+        const i = items.indexOf(face)
+        if (i >= 0) expect(items[i + 1], name).toBe(face + ' Fallback')
+      }
+    }
+  })
+
+  it('종이 질감은 융합 3-8 시안 값 그대로다(사용자 선택 ③ 아주 고운 입자 + 얼룩)', () => {
+    const svg = name => decodeURIComponent(tokens[name])
+    expect(svg('--grain')).toMatch(/feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1'/)
+    expect(svg('--grain')).toMatch(/-1.1 0 0 0 0.62'/) // 알파 = 0.62 − 1.1 × 노이즈
+    expect(tokens['--grain-opacity']).toBe('0.3')
+    expect(svg('--stain')).toMatch(/baseFrequency='0.011' numOctaves='3'/)
+    expect(svg('--stain')).toMatch(/0.9 0 0 0 -0.35'/) // 알파 = 0.9 × 노이즈 − 0.35
+    expect(tokens['--stain-opacity']).toBe('0.5')
+  })
+
+  it('종이 층은 화면에 고정된 한 장이고, 누름을 막지 않고, 인쇄에서 빠진다', () => {
+    const paper = readFileSync(new URL('./paper.css', import.meta.url), 'utf8')
+    const screen = paper.split('@media print')[0]
+    const blocks = screen.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(chunk => chunk.split('{'))
+    for (const layer of ['body::before', 'body::after']) {
+      // 이 층에 걸리는 모든 규칙(묶은 선택자 포함)을 합쳐서 본다
+      const rule = blocks.filter(([selectors]) => selectors?.split(',').some(s => s.trim() === layer)).map(([, body]) => body).join(';')
+      expect(rule, layer).toMatch(/position:\s*fixed/)
+      expect(rule, layer).toMatch(/pointer-events:\s*none/)
+    }
+    expect(paper).not.toMatch(/background-attachment:\s*fixed/) // iOS에서 다르게 동작
+    expect(paper).toMatch(/@media print[^{]*\{[^@]*body::before[^@]*display:\s*none/)
+  })
+
+  it('설계 §2 하한: 가장 작은 글자 16px, 누름 44px', () => {
+    expect(tokens['--fs-meta']).toBe('16px')
+    expect(tokens['--min-text']).toBe('16px')
+    expect(tokens['--min-target']).toBe('44px')
+  })
+
+  it.each([
+    ['--ink', '--paper'], ['--ink', '--paper-2'],
+    ['--ink-body', '--paper'], ['--ink-body', '--paper-2'],
+    ['--ink-2', '--paper'], ['--ink-2', '--paper-2'],
+    ['--blue', '--paper'], ['--blue', '--paper-2'],
+  ])('%s 글자가 %s 바탕에서 4.5:1 이상', (fg, bg) => {
+    expect(contrast(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5)
+  })
+  it('가장자리 그늘은 8% 이하다 (바탕 B 질감 위 --ink-2 대비 4.5:1, 사용자 결정 2026-12-16)', () => {
+    // 14%에서 게이트 G6 종이 대비가 4.37:1(360px)·4.29:1(1280px)로 모자랐고 8%에서 4.58:1이었다(개선계획 M6).
+    const alpha = Number(tokens['--vignette'].match(/(\d+(?:\.\d+)?)%,\s*transparent\)/)[1])
+    expect(alpha).toBeLessThanOrEqual(8)
+  })
+})

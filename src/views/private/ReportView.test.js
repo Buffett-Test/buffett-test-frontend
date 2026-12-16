@@ -1,0 +1,216 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import ReportView from './ReportView.vue'
+import { reportDemos } from './reportDemos.js'
+import { FOOTER } from '../../boundary.rules.js'
+
+// B03 합성 응답은 architecture 원본을 읽기만 한다(복사하지 않음, 작업규칙 §2)
+const example = JSON.parse(readFileSync(
+  resolve(process.cwd(), '../buffett-test-architecture/docs/architecture/examples/report-response.json'), 'utf8',
+))
+
+function respond(status, body) {
+  globalThis.fetch = vi.fn().mockResolvedValue({ status, ok: status < 400, json: async () => body })
+}
+
+async function open(path) {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/r/:token', component: ReportView }] })
+  router.push(path)
+  await router.isReady()
+  const wrapper = mount(ReportView, { global: { plugins: [router] }, attachTo: document.body })
+  await flushPromises()
+  return { wrapper, router }
+}
+
+beforeEach(() => { window.scrollTo = vi.fn() })
+afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks() })
+
+// 테스트는 클래스·태그 구조로 찾지 않는다. role·aria·글자로 찾고, 역할로 못 찾는 묶음만 data-part로 찾는다(작업규칙 §2)
+const tab = (wrapper, name) => wrapper.findAll('[role=tab]').find(t => t.text().includes(name))
+const panel = wrapper => wrapper.get('[role=tabpanel]')
+
+describe('화면 준비 상태 data-state (게이트 READY 약속, 작업규칙 §3)', () => {
+  it('응답을 기다리는 동안 loading', async () => {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}))
+    const { wrapper } = await open('/r/x')
+    expect(wrapper.attributes('data-state')).toBe('loading')
+  })
+
+  it.each([[200, example, 'ready'], [404, {}, 'missing'], [500, {}, 'failed']])('%s 응답이면 상태가 끝난 값', async (status, body, state) => {
+    respond(status, body)
+    const { wrapper } = await open('/r/x')
+    expect(wrapper.attributes('data-state')).toBe(state)
+  })
+})
+
+describe('리포트 접근 (G3)', () => {
+  it('404면 "열 수 없는 리포트입니다" 한 문구만 보인다', async () => {
+    respond(404, { error: 'REPORT_NOT_FOUND' })
+    const { wrapper } = await open('/r/nope')
+    expect(wrapper.find('[role=status]').text()).toBe('열 수 없는 리포트입니다')
+    expect(wrapper.find('[role=tablist]').exists()).toBe(false)
+  })
+
+  it('토큰을 인코딩해 리포트 API로 요청하고 Referer를 보내지 않는다', async () => {
+    respond(404, {})
+    await open('/r/ab%2Fcd')
+    const [url, options] = fetch.mock.calls[0]
+    expect(url).toBe('/api/evaluation/v1/reports/ab%2Fcd')
+    expect(options).toMatchObject({ referrerPolicy: 'no-referrer', cache: 'no-store' })
+  })
+
+  it('서버 오류면 다시 시도할 수 있고, 누르면 다시 요청한다', async () => {
+    respond(500, {})
+    const { wrapper } = await open('/r/x')
+    expect(wrapper.text()).toContain('리포트를 불러오지 못했습니다')
+    respond(200, example)
+    await wrapper.find('[role=status] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain(example.summary)
+  })
+
+  it('후보가 없는 응답은 오류로 본다', async () => {
+    respond(200, { ...example, candidates: [] })
+    const { wrapper } = await open('/r/x')
+    expect(wrapper.text()).toContain('리포트를 불러오지 못했습니다')
+  })
+
+  it('토큰을 콘솔에 남기지 않는다', async () => {
+    const spies = ['log', 'info', 'warn', 'error', 'debug'].map(m => vi.spyOn(console, m).mockImplementation(() => {}))
+    respond(500, {})
+    await open('/r/secret-token-1234')
+    for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain('secret-token-1234')
+  })
+})
+
+describe('리포트 내용 (G2·G5)', () => {
+  const first = example.candidates[0]
+  const hidden = [example.selectionId, ...Object.values(first.evaluation)]
+
+  it('처음 상태에 요약·평가 기준·AI 생성 표시·고지가 보인다', async () => {
+    respond(200, example)
+    const { wrapper } = await open('/r/demo')
+    const text = wrapper.text()
+    expect(text).toContain(example.summary)
+    expect(text).toContain(example.batchId)
+    expect(text).toContain('평가 기준')
+    expect(text).toContain('AI가 공개 자료를 바탕으로 작성한 분석입니다')
+    expect(text).toContain('투자 권유가 아닙니다')
+  })
+
+  it('날짜는 숫자식: 부제 줄 MM-DD HH:mm, 발급은 YYYY-MM-DD HH:mm(표기_격자_규칙 7절 #1)', async () => {
+    respond(200, example)
+    const { wrapper } = await open('/r/demo')
+    const text = wrapper.text()
+    expect(text).toContain('평가 기준 12-19 09:00')
+    expect(text).toContain('발급 2026-12-21 09:00')
+    expect(text).not.toMatch(/\d+년 \d+월|\d{2}\.\d{2}/)
+  })
+
+  it('후보를 고른 뒤 고정 바는 서비스명 · 주간 리포트 · 기준 MM-DD(설계 §2 머리글, 명세 1-1)', async () => {
+    respond(200, example)
+    const { wrapper } = await open('/r/demo#' + first.companyId + '-metrics')
+    const bar = wrapper.get('[data-part=bar]')
+    expect(bar.text()).toMatch(/^BUFFETT TEST\s*주간 리포트\s*기준 12-19$/)
+    expect(bar.find('time').attributes('aria-label')).toBe('평가 기준 2026-12-19 09:00')
+  })
+
+  it.each(['', '#' + first.companyId + '-metrics', '#' + first.companyId + '-evidence'])(
+    '%s 어느 상태에서도 selectionId와 evaluation 문장이 보이지 않는다', async hash => {
+      respond(200, example)
+      const { wrapper } = await open('/r/demo' + hash)
+      for (const value of hidden) expect(wrapper.text()).not.toContain(value.replace(/\s*\[[^\]]*\]/g, '').trim())
+    })
+
+  it('후보를 누르면 지표 탭이 열리고 주소 해시에 남는다', async () => {
+    respond(200, example)
+    const { wrapper, router } = await open('/r/demo')
+    await tab(wrapper, first.name).trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.hash).toBe('#' + first.companyId + '-metrics')
+    expect(panel(wrapper).text()).toContain(first.name)
+  })
+
+  it('해시로 새로고침하면 같은 후보·같은 탭이 열린다', async () => {
+    respond(200, example)
+    const { wrapper } = await open('/r/demo#' + first.companyId + '-evidence')
+    expect(tab(wrapper, '근거').attributes('aria-selected')).toBe('true')
+    expect(panel(wrapper).text()).toContain('출처')
+  })
+
+  it('외부 출처 링크는 noopener noreferrer로 새 탭에 연다', async () => {
+    respond(200, example)
+    const { wrapper } = await open('/r/demo#' + first.companyId + '-evidence')
+    const links = wrapper.findAll('a[href^="http"]')
+    expect(links.length).toBeGreaterThan(0)
+    for (const link of links) expect(link.attributes('rel')).toBe('noopener noreferrer')
+  })
+})
+
+describe('여러 후보 동작 (명세 1-1-1, 합성 변형 demo-3)', () => {
+  const three = reportDemos(example)['demo-3']
+  const [a, b] = three.candidates
+
+  it('후보 이름을 모두 탭으로 보인다', async () => {
+    respond(200, three)
+    const { wrapper } = await open('/r/demo-3')
+    for (const c of three.candidates) expect(tab(wrapper, c.name)?.exists()).toBe(true)
+  })
+
+  it('다른 후보를 누르면 보던 탭(근거)은 그대로 두고 내용만 그 후보로 바꾼다', async () => {
+    respond(200, three)
+    const { wrapper, router } = await open('/r/demo-3#' + a.companyId + '-evidence')
+    await tab(wrapper, b.name).trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.hash).toBe('#' + b.companyId + '-evidence')
+    expect(panel(wrapper).text()).toContain(b.name)
+    expect(panel(wrapper).text()).not.toContain(a.name)
+  })
+
+  it('처음 상태에서 근거를 누르면 첫 번째 후보의 근거가 열린다', async () => {
+    respond(200, three)
+    const { wrapper, router } = await open('/r/demo-3')
+    await tab(wrapper, '근거').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.hash).toBe('#' + a.companyId + '-evidence')
+  })
+
+  it('첫 선택만 기록을 남기고 후보 전환은 바꿔 써서, 뒤로가기 한 번에 처음 상태로 돌아간다', async () => {
+    respond(200, three)
+    const { wrapper, router } = await open('/r/demo-3')
+    await tab(wrapper, a.name).trigger('click')
+    await flushPromises()
+    await tab(wrapper, b.name).trigger('click')
+    await flushPromises()
+    router.back()
+    await flushPromises()
+    await new Promise(r => setTimeout(r))
+    expect(router.currentRoute.value.hash).toBe('')
+    expect(panel(wrapper).attributes('hidden')).toBeDefined()
+  })
+})
+
+describe('바닥글 필수 문구 (G5, 설계 §2·명세 0-3, 개선계획 M3)', () => {
+  const flat = wrapper => wrapper.text().replace(/\s+/g, ' ')
+  it.each([
+    ['ready', 200, example],
+    ['missing', 404, { error: 'REPORT_NOT_FOUND' }],
+    ['failed', 500, {}],
+  ])('%s 상태에서도 고지 전문·리포트 출처(한국거래소 포함)·공유 안내가 글자 그대로 보인다', async (_state, status, body) => {
+    respond(status, body)
+    const { wrapper } = await open('/r/x')
+    const text = flat(wrapper)
+    expect(text).toContain(FOOTER.notice)
+    expect(text).toContain(FOOTER.reportSources)
+    expect(text).toContain(FOOTER.share)
+  })
+
+  it('불러오는 중에도 고지가 보인다(명세 1-5)', async () => {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}))
+    const { wrapper } = await open('/r/x')
+    expect(flat(wrapper)).toContain(FOOTER.notice)
+  })
+})

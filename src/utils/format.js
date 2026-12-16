@@ -1,0 +1,30 @@
+// 화면에 보이는 날짜·기간은 모두 여기서 만든다(표기_격자_규칙 2절·7절, 사용자 결정 2026-12-15).
+// 응답 시각은 KST 오프셋이 붙은 ISO 문자열(2026-12-19T09:00:00+09:00)이라 시간대 변환 없이 자리만 자른다.
+
+const parts = value => /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(value ?? '')
+
+/** 2026-12-19 09:00 (시각이 없으면 2026-12-19) */
+export function dateTime(value) {
+  const p = parts(value)
+  if (!p) return '-'
+  return `${p[1]}-${p[2]}-${p[3]}` + (p[4] ? ` ${p[4]}:${p[5]}` : '')
+}
+
+/** 12-19 09:00 — 부제 줄처럼 한 줄에 넣어야 하는 자리 */
+export function monthDayTime(value) {
+  const p = parts(value)
+  return p ? `${p[2]}-${p[3]}` + (p[4] ? ` ${p[4]}:${p[5]}` : '') : '-'
+}
+
+/** 12-19 — 고정 바처럼 짧은 자리 */
+export function monthDay(value) {
+  const p = parts(value)
+  return p ? `${p[2]}-${p[3]}` : '-'
+}
+
+/** FY2025 → 2025년 사업연도. 누계·단독 구분이 없는 그 밖의 값은 그대로 */
+export function period(value) {
+  if (value == null) return '-'
+  const fy = /^FY(\d{4})$/.exec(value)
+  return fy ? `${fy[1]}년 사업연도` : value
+}

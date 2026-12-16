@@ -1,0 +1,99 @@
+<script setup>
+import { computed } from 'vue'
+import { period } from '../../utils/format.js'
+
+const props = defineProps({ candidate: Object, tab: String })
+const chapters = [
+  ['priceBasis', '가격'], ['businessBasis', '사업'],
+  ['keyRisks', '위험'], ['nextChecks', '확인 조건'],
+]
+const kinds = {
+  DART_REPORT: 'DART 정기보고서', DART_DISCLOSURE: 'DART 공시', KRX_PRICE: '한국거래소 시세',
+  FSC_PRICE: '금융위원회 시세', ECOS: '한국은행 ECOS', NEWS: '뉴스', DERIVED: '계산값',
+}
+const types = { Q1: '1분기보고서', H1: '반기보고서', Q3: '3분기보고서', FY: '사업보고서', ANNUAL: '사업보고서' }
+
+const notes = computed(() => props.candidate.evidence.map((item, i) => ({ ...item, number: i + 1 })))
+const sections = computed(() => {
+  const fields = props.tab === 'metrics' ? [] : chapters
+  return [['selectionReason', '선정 이유'], ...fields].map(([key, title]) => {
+    const references = []
+    const body = (props.candidate[key] ?? '-').replace(/\[(\d{6})\/(E\d+)\]/g, (tag, code, id) => {
+      const note = notes.value.find(n => n.id === id)
+      if (!note || code !== props.candidate.companyId) return tag
+      if (!references.includes(note)) references.push(note)
+      return ''
+    }).trim()
+    // 명세 1-4 ②: 한 문장의 각주는 작은 번호부터(응답 태그 순서와 무관)
+    return { title, body, references: references.sort((a, b) => a.number - b.number) }
+  })
+})
+const visibleNotes = computed(() => props.tab === 'metrics'
+  ? notes.value.filter(n => sections.value[0].references.includes(n))
+  : notes.value)
+</script>
+
+<template>
+  <section class="part identity">
+    <div class="column">
+      <div class="meta">관찰 후보 · <span class="mono">{{ candidate.companyId }}</span></div>
+      <h2>{{ candidate.name }}</h2>
+      <p>{{ candidate.shareSummary }}</p>
+    </div>
+  </section>
+  <section v-for="({ title, body, references }, i) in sections" :key="title" class="part">
+    <div class="column">
+      <h3 v-if="i"><span class="figure">{{ i }}</span> {{ title }}</h3>
+      <h3 v-else class="rule">{{ title }}</h3>
+      <p>{{ body }}<sup v-if="references.length" role="img" :aria-label="'근거 ' + references.map(n => n.id).join(', ')">{{ references.map(n => n.number).join(',') }}</sup></p>
+    </div>
+  </section>
+  <section v-if="tab === 'metrics'" class="part">
+    <div class="column">
+      <h3 class="rule">당시 지표</h3>
+      <div class="ledger">
+        <div v-for="m in candidate.metrics" :key="m.name" class="metric">
+          <div class="amount">
+            <span class="circle mono">{{ m.name === 'FCF_YIELD' ? 'FCF 수익률' : m.name }}</span>
+            <span v-if="m.valueType === 'NOT_AVAILABLE'">산출 불가 — {{ m.method }}</span>
+            <span v-else><span class="figure">{{ m.value?.toFixed(1) ?? '-' }}</span>{{ m.unit }}</span>
+          </div>
+          <template v-if="m.valueType !== 'NOT_AVAILABLE'">
+            <div class="meta">{{ period(m.period) }} · {{ m.scope ?? '-' }}</div>
+            <div class="mono">{{ m.method ?? '-' }}</div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section v-if="visibleNotes.length" class="part">
+    <div class="column">
+      <h3 class="rule">주석 · 근거</h3>
+      <article v-for="n in visibleNotes" :key="n.id">
+        <h4><span class="mono"><b>{{ n.number }}</b> {{ n.id }}</span> {{ n.source }}</h4>
+        <template v-if="tab === 'evidence'">
+          <div class="meta">가용 시점 · {{ n.availability }}</div>
+          <div class="meta">기간·단위 · {{ n.periodUnit }}</div>
+            <div class="meta">연결 출처 · <span class="mono">{{ n.sourceIds?.join(' · ') || '-' }}</span></div>
+          <blockquote>{{ n.excerpt }}</blockquote>
+        </template>
+      </article>
+    </div>
+  </section>
+  <section v-if="tab === 'evidence'" class="part">
+    <div class="column">
+      <h3 class="rule">출처</h3>
+      <article v-for="s in candidate.sources" :key="s.sourceId">
+        <h4><span class="mono">{{ s.sourceId }}</span> {{ kinds[s.kind] ?? s.kind }}</h4>
+        <div class="meta">
+          <span v-if="s.reportType">{{ types[s.reportType] ?? s.reportType }} · </span>
+          <span v-if="s.periodEnd">{{ s.periodEnd }} 기준 </span>
+          <span v-if="s.publishedAt">· {{ s.publishedAt }} 접수</span>
+          <span v-if="s.observationDate">{{ s.observationDate }} 관측</span>
+        </div>
+        <a v-if="/^https?:\/\//i.test(s.url)" :href="s.url" target="_blank" rel="noopener noreferrer"
+          :aria-label="s.sourceId + ' 원문 보기, 새 탭'">원문 보기 ↗</a>
+      </article>
+    </div>
+  </section>
+</template>

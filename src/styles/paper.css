@@ -1,0 +1,45 @@
+/* 종이 바탕 (디자인_체계_융합 3-8, 사용자 선택 2026-12-15: ③ 아주 고운 입자 + 얼룩 + 가장자리 그늘).
+   화면 전체에 고정된 한 장으로, 내용 뒤에 깔린다. 값은 tokens.css에만 있다.
+   층 순서: 1 바탕색(html) → 4 가장자리 그늘(html::before) → 3 얼룩(body::before) → 2 고운 입자(body::after) → 내용.
+   5 활판 번짐은 큰 제목·괘선에만 거는 SVG 필터라 여기 두지 않는다. */
+html {
+  background-color: var(--paper);
+}
+
+html::before,
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+html::before {
+  background-image: var(--vignette);
+}
+
+body::before {
+  background-image: var(--stain);
+  background-size: var(--stain-size);
+  opacity: var(--stain-opacity);
+}
+
+body::after {
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+  opacity: var(--grain-opacity);
+}
+
+@media print {
+  html {
+    background-color: transparent;
+  }
+
+  html::before,
+  body::before,
+  body::after {
+    display: none;
+  }
+}
