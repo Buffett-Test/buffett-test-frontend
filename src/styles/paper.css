@@ -4,7 +4,11 @@
    5 활판 번짐은 큰 제목·괘선에만 거는 SVG 필터라 여기 두지 않는다. */
 html {
   background-color: var(--paper);
+  color: var(--ink);
+  font: var(--fs-meta)/var(--lh-meta) var(--font-ui);
 }
+
+:where(h1) { font-size: var(--fs-head); }
 
 html::before,
 body::before,
@@ -22,7 +26,7 @@ html::before {
 
 body::before {
   background-image: var(--stain);
-  background-size: var(--stain-size);
+  background-size: max(100vw, 100vh, var(--stain-size));
   opacity: var(--stain-opacity);
 }
 

@@ -28,3 +28,27 @@ export function period(value) {
   const fy = /^FY(\d{4})$/.exec(value)
   return fy ? `${fy[1]}년 사업연도` : value
 }
+
+const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+export function amount(value) {
+  if (value == null) return '-'
+  return Math.abs(value) >= 1e12 ? decimal.format(value / 1e12) + '조원' : decimal.format(value / 1e8) + '억원'
+}
+
+export function macroValue(value, unit) {
+  if (value == null) return '-'
+  return unit === 'KRW_PER_USD' ? decimal.format(value) + '원' : decimal.format(value * 100) + '%'
+}
+
+export function publicPeriod(value, type) {
+  const q = /^(\d{4})Q([1-4])$/.exec(value)
+  if (!q) return period(value)
+  const prefix = type === 'CUMULATIVE' && q[2] !== '1' ? '1~' : ''
+  const suffix = { CUMULATIVE: ' 누계', QUARTER: ' 단독' }[type] ?? ''
+  return q[1] + '년 ' + prefix + q[2] + '분기' + suffix
+}
+
+export function baseDate(value) {
+  return dateTime(value?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'))
+}

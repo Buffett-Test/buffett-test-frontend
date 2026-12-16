@@ -13,12 +13,18 @@ const STYLE = [
   /box-shadow\s*:\s*(?!var\(|none)/,
 ]
 
+// 중단점: @media 조건에는 var()를 못 쓰므로 tokens.css의 --bp-* 값을 그대로 적는다. 그 값만 조건 안에서 허용한다
+const TOKENS = readFileSync(resolve('src/styles/tokens.css'), 'utf8')
+const BREAKPOINTS = [...TOKENS.matchAll(/--bp-[\w-]+\s*:\s*(\d*\.?\d+px)/g)].map(m => m[1])
+
 // .vue는 <script>를 뺀 부분에서 색을, <style>과 style 속성 안에서 길이·글꼴·그림자를 찾는다
-function rawValues(text, isVue) {
+function rawValues(text, isVue, breakpoints = BREAKPOINTS) {
   const body = isVue ? text.replace(/<script[\s\S]*?<\/script>/g, '') : text
-  const styles = isVue
+  const allowBreakpoints = s => s.replace(/@media[^{]*/g, query =>
+    query.replace(/(?<![\w-])\d*\.?\d+px\b/g, v => breakpoints.includes(v) ? 'var(--bp)' : v))
+  const styles = allowBreakpoints(isVue
     ? [...body.matchAll(/<style[^>]*>([\s\S]*?)<\/style>|:?style="([^"]*)"/g)].map(m => m[1] ?? m[2]).join('\n')
-    : body
+    : body)
   const clean = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
   return [...COLOR.filter(r => r.test(clean(body))), ...STYLE.filter(r => r.test(clean(styles)))].map(String)
 }
@@ -49,6 +55,23 @@ describe('화면 파일은 디자인 값을 직접 쓰지 않는다', () => {
     expect(rawValues(vue('p { padding: var(--sp-2); width: 100%; opacity: .5; line-height: var(--lh-body) }'), true)).toEqual([])
     expect(rawValues('<script>const id = "#005930"; const w = "12px"</script><template><p>x</p></template>', true)).toEqual([])
     expect(rawValues('<template><svg width="44" fill="currentColor" /></template>', true)).toEqual([])
+  })
+
+  // @media 조건 안에는 var()를 쓸 수 없다. 그래서 중단점만 tokens.css의 --bp-* 값과 같으면 허용한다(하네스 검증 필수 4, 2026-12-16)
+  it('@media 조건의 중단점은 --bp-* 값이면 통과하고, 다른 값이나 블록 안의 직접 쓴 값은 잡는다', () => {
+    const css = style => rawValues(style, false, ['720px'])
+    expect(css('@media (min-width: 720px) { .cells { grid-template-columns: 1fr 1fr } }')).toEqual([])
+    expect(css('@media print { body::before { display: none } }')).toEqual([])
+    expect(css('@media (min-width: 600px) { .cells { gap: var(--sp-3) } }')).toHaveLength(1)
+    expect(css('@media (min-width: 720px) { .cells { padding: 12px } }')).toHaveLength(1)
+    expect(css('.cells { width: 720px }')).toHaveLength(1)
+    expect(rawValues('<template><p>x</p></template><style>@media (min-width: 720px) { p { columns: 2 } }</style>', true, ['720px'])).toEqual([])
+  })
+
+  it('중단점 토큰(--bp-*)은 tokens.css에 있고, 넓은 화면 중단점은 본문 최대 폭(--measure)과 같다(명세 1-4 ③ 720px 이상 2열)', () => {
+    expect(BREAKPOINTS.length).toBeGreaterThan(0)
+    expect(TOKENS).toMatch(new RegExp(`--bp-wide:\\s*${BREAKPOINTS[0]}`))
+    expect(TOKENS).toMatch(new RegExp(`--measure:\\s*${BREAKPOINTS[0]}`))
   })
 
   const files = []

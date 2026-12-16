@@ -6,6 +6,9 @@ const router = createRouter({
     // 공개 영역: A05 요구사항·공개 API는 A, B05 시각 디자인·화면 구현은 B
     // 판단(고른 목록, "주목" 표시)을 넣지 않는다
     { path: '/', component: () => import('./views/public/HomeView.vue') },
+    { path: '/market', component: () => import('./views/public/MarketView.vue') },
+    { path: '/companies', component: () => import('./views/public/CompanyListView.vue') },
+    { path: '/companies/:stockCode', component: () => import('./views/public/CompanyDetailView.vue'), props: true },
     // 비공개 영역: A05 요구사항은 A, B05 시각 디자인·우선 구현은 B. 토큰 링크로만 접근
     { path: '/r/:token', component: () => import('./views/private/ReportView.vue') },
   ],

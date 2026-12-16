@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { publicResponse } from './src/mocks/public.js'
 import { readFile } from 'node:fs/promises'
 import { reportDemos } from './src/views/private/reportDemos.js'
 
@@ -33,8 +34,22 @@ const previewReport = {
   },
 }
 
+const previewPublic = {
+  name: 'preview-public',
+  configureServer(server) {
+    if (process.env.PUBLIC_API === 'gateway') return
+    const prefix = '/api/data/v1/public/'
+    server.middlewares.use((req, res, next) => {
+      if (req.method !== 'GET' || !req.url.startsWith(prefix)) return next()
+      const [status, data] = publicResponse(req.url.slice(prefix.length))
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify(data))
+    })
+  },
+}
+
 export default defineConfig({
-  plugins: [vue(), previewReport],
+  plugins: [vue(), previewReport, previewPublic],
   // 개발 중 API는 로컬 Gateway로
   server: { proxy: { '/api': 'http://localhost:8080' } },
   test: { environment: 'jsdom', include: ['src/**/*.test.js'] },

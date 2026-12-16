@@ -131,6 +131,9 @@
   --min-text: 16px;
   --min-target: 44px;
   --measure: 720px; /* 최대 폭 */
+  /* 중단점. @media 조건에는 var()를 쓸 수 없어 값을 그대로 적는다: @media (min-width: 720px).
+     raw-values.test.js가 --bp-* 값만 조건 안에서 허용한다. 720px 이상 지표 칸 2열(명세 1-4 ③) */
+  --bp-wide: 720px;
 
   /* 간격 3-2. 소제목 위 --sp-6, 아래 --sp-3 */
   --sp-1: 4px;
@@ -148,6 +151,10 @@
   --rule-dot: 1px dotted var(--rule-color);
   --rule-strong: 1px solid var(--ink);
   --band: 8px; /* 경계 검은 띠 E, 색은 --ink */
+  /* 리포트 명세 1-1-1 고정 영역·1-4 지표·1-5 표지 */
+  --mast-height: 46px;
+  --choice-height: 62px;
+  --metric-size: 88px;
   --tab-rule: 2px; /* 지표/근거 글자 탭 밑줄 */
 
   /* 모양: 카드·그림자 없음, 그림 모서리 0, 둥근 모양은 지표 원뿐 */
