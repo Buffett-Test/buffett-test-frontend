@@ -8,6 +8,8 @@ body:has(.letter) { margin: 0; }
   & * { box-sizing: border-box; }
   & :is(h1,h2,h3,h4,p,blockquote,strong,b) { margin: 0; font-weight: var(--fw-regular); }
   & p, & blockquote { color: var(--ink-body); letter-spacing: var(--ls-body); }
+  /* 장 소제목 아래 근거 문단: 소제목(마루 부리)과 구분해 주석 메타(가용 시점 줄)와 같은 글꼴로. 크기는 본문 그대로(사용자 결정 2026-12-16) */
+  & .grounds { font-family: var(--font-ui); }
   & button, & .meta, & .mini, & a, & .date {
     font: var(--fs-meta)/var(--lh-meta) var(--font-ui);
   }
@@ -43,7 +45,7 @@ body:has(.letter) { margin: 0; }
   }
   & h1 {
     margin: var(--sp-5) auto var(--sp-3);
-    font: var(--fs-display)/var(--lh-display) var(--font-title);
+    font: var(--fw-heading) var(--fs-display)/var(--lh-display) var(--font-title);
     letter-spacing: var(--ls-display);
   }
   & .rule {
@@ -127,7 +129,7 @@ body:has(.letter) { margin: 0; }
   }
   & .price::before { left: 0; transform: scaleX(-1); height: var(--metric-size); }
   & .identity h2 {
-    font: var(--fs-head)/var(--lh-head) var(--font-title);
+    font: var(--fw-heading) var(--fs-head)/var(--lh-head) var(--font-heading);
     letter-spacing: var(--ls-head);
     width: fit-content;
     margin-block: var(--sp-2) var(--sp-4);

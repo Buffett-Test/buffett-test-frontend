@@ -60,7 +60,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
     <div class="column">
       <h3 v-if="i"><span class="figure">{{ i }}</span> {{ title }}</h3>
       <h3 v-else class="rule">{{ title }}</h3>
-      <p>{{ body }}<sup v-if="references.length" role="img" :aria-label="'근거 ' + references.map(n => n.id).join(', ')">{{ references.map(n => n.number).join(',') }}</sup></p>
+      <p class="grounds">{{ body }}<sup v-if="references.length" role="img" :aria-label="'근거 ' + references.map(n => n.id).join(', ')">{{ references.map(n => n.number).join(',') }}</sup></p>
     </div>
   </section>
   <section v-if="tab === 'metrics'" class="part">

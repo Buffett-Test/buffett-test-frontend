@@ -18,7 +18,7 @@ const ready = new Promise(resolve => {
 })
 Promise.all([
   ready, waitFor('--draw'),
-  Promise.race([document.fonts.load(tokens.getPropertyValue('--fs-display') + ' ' + tokens.getPropertyValue('--font-title'), '주간').catch(() => {}), waitFor('--font-wait')]),
+  Promise.race([document.fonts.load(['--fw-heading', '--fs-display', '--font-title'].map(t => tokens.getPropertyValue(t)).join(' '), '주간').catch(() => {}), waitFor('--font-wait')]),
 ]).then(async () => {
   observer.disconnect()
   imprint.classList.add('lift')
