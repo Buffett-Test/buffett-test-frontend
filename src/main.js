@@ -3,5 +3,27 @@ import App from './App.vue'
 import router from './router'
 import './styles/tokens.css'
 import './styles/paper.css'
+import './styles/imprint.css'
+
+const imprint = document.getElementById('imprint')
+const tokens = getComputedStyle(document.documentElement)
+const waitFor = token => new Promise(resolve => setTimeout(resolve, parseFloat(tokens.getPropertyValue(token))))
+let observer
+const ready = new Promise(resolve => {
+  observer = new MutationObserver(() => {
+    if (document.querySelector('#app [data-state]:not([data-state="loading"])')) resolve()
+  })
+  observer.observe(document.getElementById('app'), { childList: true, subtree: true, attributes: true })
+  waitFor('--data-wait').then(resolve)
+})
+Promise.all([
+  ready, waitFor('--draw'),
+  Promise.race([document.fonts.load(tokens.getPropertyValue('--fs-display') + ' ' + tokens.getPropertyValue('--font-title'), '주간').catch(() => {}), waitFor('--font-wait')]),
+]).then(async () => {
+  observer.disconnect()
+  imprint.classList.add('lift')
+  await Promise.allSettled(imprint.getAnimations().map(animation => animation.finished))
+  imprint.remove()
+})
 
 createApp(App).use(router).mount('#app')

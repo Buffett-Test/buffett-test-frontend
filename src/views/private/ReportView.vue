@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import './report.css'
 import { useRoute, useRouter } from 'vue-router'
 import CandidateDetail from './CandidateDetail.vue'
 import ReportTabs from './ReportTabs.vue'
@@ -35,7 +36,8 @@ watch([() => route.params.token, retry], async ([token], _, cleanup) => {
 }, { immediate: true })
 
 const candidates = computed(() => report.value?.candidates ?? [])
-const selection = computed(() => /^#(\d{6})-(metrics|evidence)$/.exec(route.hash))
+const hash = ref(route.hash)
+const selection = computed(() => /^#(\d{6})-(metrics|evidence)$/.exec(hash.value))
 const current = computed(() => candidates.value.find(c => c.companyId === selection.value?.[1]))
 const tab = computed(() => current.value && selection.value[2])
 const issue = computed(() => report.value?.batchId.split('W').at(-1))
@@ -51,12 +53,59 @@ function openCover() {
   else router.replace({ hash: '' })
 }
 
-watch(() => route.hash, () => window.scrollTo(0, 0), { flush: 'post' })
+const panel = ref(null)
+const compact = ref(false)
+const progress = ref(0)
+let peak = 0
+let step
+function read() {
+  if (!current.value) return
+  const y = Math.max(0, window.scrollY)
+  const remaining = panel.value.getBoundingClientRect().bottom - window.innerHeight
+  progress.value = y ? y / (y + Math.max(0, remaining)) : 0
+  if (!y || peak - y >= step) compact.value = false
+  else if (y - peak >= step) compact.value = true
+  peak = compact.value ? Math.max(peak, y) : Math.min(peak, y)
+}
+onMounted(() => {
+  step = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--read-step'))
+  window.addEventListener('scroll', read)
+  window.addEventListener('resize', read)
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', read)
+  window.removeEventListener('resize', read)
+})
+
+let transition
+watch(() => route.hash, async value => {
+  const id = current.value?.companyId || value.slice(1, 7)
+  const change = async () => {
+    hash.value = route.hash
+    peak = progress.value = 0
+    compact.value = false
+    await nextTick()
+    window.scrollTo(0, 0)
+  }
+  transition?.skipTransition()
+  if (!document.startViewTransition || !!current.value === !!value ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+
+  const name = document.getElementById('tab-' + id)?.firstElementChild
+  if (!name) return change()
+  if (!current.value) name.style.viewTransitionName = 'company'
+  const effect = transition = document.startViewTransition(async () => {
+    await change()
+    name.style.viewTransitionName = current.value ? '' : 'company'
+  })
+  await effect.finished
+  if (transition === effect) name.style.viewTransitionName = ''
+})
 </script>
 
 <template>
   <main class="letter" :class="{ reading: current }" :data-state="status">
-    <header>
+    <header :class="{ compact }" @focusin="compact = false">
       <div class="fold" :inert="!!current">
         <div>
           <div class="column cover">
@@ -75,7 +124,7 @@ watch(() => route.hash, () => window.scrollTo(0, 0), { flush: 'post' })
                 리포트를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요
                 <button @click="retry++">다시 시도</button>
               </template>
-              <template v-else>불러오는 중</template>
+              <template v-else>불러오는 중<div class="skeleton" aria-hidden="true"></div></template>
             </div>
           </div>
         </div>
@@ -90,14 +139,16 @@ watch(() => route.hash, () => window.scrollTo(0, 0), { flush: 'post' })
           <ReportTabs label="관찰 후보" :items="candidates" :active="current?.companyId"
             @choose="select($event, tab || 'metrics')" />
         </div>
+        <div data-part="band"></div>
         <div class="sections">
           <ReportTabs label="상세 항목" :items="[{companyId:'metrics', name:'지표'}, {companyId:'evidence', name:'근거'}]"
             :active="tab" @choose="select(current?.companyId ?? candidates[0].companyId, $event)" />
+          <div v-if="current" data-part="progress" aria-hidden="true" :style="{ transform: 'scaleX(' + progress + ')' }"></div>
         </div>
       </template>
     </header>
-    <div id="detail" role="tabpanel" :hidden="!current" :aria-labelledby="current && 'tab-' + current.companyId + ' tab-' + tab" tabindex="0">
-      <CandidateDetail v-if="current" :candidate="current" :tab="tab" />
+    <div ref="panel" id="detail" role="tabpanel" :hidden="!current" :aria-labelledby="current && 'tab-' + current.companyId + ' tab-' + tab" tabindex="0">
+      <CandidateDetail v-if="current" :key="current.companyId" :candidate="current" :tab="tab" />
     </div>
     <footer>
       <div class="column">

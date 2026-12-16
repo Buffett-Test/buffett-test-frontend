@@ -31,8 +31,9 @@ export function reportDemos(example) {
   return {
     demo: structuredClone(example),
     'demo-2': report([structuredClone(first), retag(first, '000660', 'SK하이닉스')]),
-    // 360px 세 칸에서 두 줄로 줄바꿈될 긴 이름 둘(명세 1-1: 말줄임 없이 줄바꿈)
-    'demo-3': report([structuredClone(first), retag(first, '207940', '삼성바이오로직스'), retag(first, '047810', '한국항공우주산업')]),
+    // 360px 세 칸에서 두 줄로 줄바꿈될 긴 이름 둘(명세 1-1: 말줄임 없이 줄바꿈).
+    // 셋째는 구성종목 중 가장 긴 이름이라 후보 머리 44px 한 줄도 넘는다(두 줄 균형, 사용자 결정 2026-12-16)
+    'demo-3': report([structuredClone(first), retag(first, '207940', '삼성바이오로직스'), retag(first, '079550', 'LIG디펜스앤에어로스페이스')]),
     'demo-long': report([long]),
   }
 }

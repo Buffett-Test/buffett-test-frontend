@@ -27,6 +27,11 @@ describe('합성 리포트 변형 (개선계획 M2)', () => {
     expect(demos['demo-3'].candidates.filter(c => c.name.length >= 8).length).toBeGreaterThanOrEqual(2)
   })
 
+  it('demo-3에는 후보 머리 44px 한 줄을 넘는 가장 긴 구성종목 이름이 있다(명세 1-1 긴 기업명 두 줄 균형, 2026-12-16)', () => {
+    // 360px 실측: LIG디펜스앤에어로스페이스 44px 한 줄 513px > 쓸 수 있는 폭 328px
+    expect(demos['demo-3'].candidates.map(c => c.name)).toContain('LIG디펜스앤에어로스페이스')
+  })
+
   it('복제한 후보의 근거 태그는 그 후보의 종목코드만 가리킨다', () => {
     for (const report of Object.values(demos)) {
       for (const candidate of report.candidates) {
