@@ -32,6 +32,17 @@ afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks() })
 const tab = (wrapper, name) => wrapper.findAll('[role=tab]').find(t => t.text().includes(name))
 const panel = wrapper => wrapper.get('[role=tabpanel]')
 
+it('상세 읽기 진행선은 장식이며 탭을 바꾸면 처음으로 돌아간다', async () => {
+  respond(200, example)
+  const { wrapper } = await open('/r/x#005930-metrics')
+  const line = wrapper.get('[data-part=progress]')
+  expect(line.attributes('aria-hidden')).toBe('true')
+  await tab(wrapper, '근거').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[data-part=progress]').element.style.transform).toBe('scaleX(0)')
+  wrapper.unmount()
+})
+
 describe('화면 준비 상태 data-state (게이트 READY 약속, 작업규칙 §3)', () => {
   it('응답을 기다리는 동안 loading', async () => {
     globalThis.fetch = vi.fn(() => new Promise(() => {}))

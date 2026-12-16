@@ -1,6 +1,19 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onUnmounted } from 'vue'
 import { period } from '../../utils/format.js'
+
+const observer = typeof IntersectionObserver === 'function' && new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue
+    entry.target.classList.add('draw')
+    observer.unobserve(entry.target)
+  }
+})
+const vDraw = {
+  mounted: el => observer && observer.observe(el),
+  unmounted: el => observer && observer.unobserve(el),
+}
+onUnmounted(() => observer && observer.disconnect())
 
 const props = defineProps({ candidate: Object, tab: String })
 const chapters = [
@@ -41,7 +54,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
       <p>{{ candidate.shareSummary }}</p>
     </div>
   </section>
-  <section v-for="({ title, body, references }, i) in sections" :key="title" class="part">
+  <section v-for="({ title, body, references }, i) in sections" :key="title" class="part" :class="{ price: i === 1 }">
     <div class="column">
       <h3 v-if="i"><span class="figure">{{ i }}</span> {{ title }}</h3>
       <h3 v-else class="rule">{{ title }}</h3>
@@ -52,9 +65,12 @@ const visibleNotes = computed(() => props.tab === 'metrics'
     <div class="column">
       <h3 class="rule">당시 지표</h3>
       <div class="ledger">
-        <div v-for="m in candidate.metrics" :key="m.name" class="metric">
+        <div v-for="m in candidate.metrics" :key="m.name" v-draw class="metric">
           <div class="amount">
-            <span class="circle mono">{{ m.name === 'FCF_YIELD' ? 'FCF 수익률' : m.name }}</span>
+            <span class="circle mono">
+              <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" pathLength="1" /></svg>
+              {{ m.name === 'FCF_YIELD' ? 'FCF 수익률' : m.name }}
+            </span>
             <span v-if="m.valueType === 'NOT_AVAILABLE'">산출 불가 — {{ m.method }}</span>
             <span v-else><span class="figure">{{ m.value?.toFixed(1) ?? '-' }}</span>{{ m.unit }}</span>
           </div>

@@ -22,7 +22,7 @@ function move(event, index) {
       :id="'tab-' + companyId" aria-controls="detail" :aria-selected="active === companyId"
       :tabindex="(active ? active === companyId : i === 0) ? 0 : -1"
       @click="emit('choose', companyId)" @keydown="move($event, i)">
-      <span v-if="label === '상세 항목'" class="mono" aria-hidden="true">{{ i ? 'II' : 'I' }} </span>{{ name }}
+      <span v-if="label === '상세 항목'" class="mono" aria-hidden="true">{{ i ? 'II' : 'I' }} </span><span>{{ name }}</span>
     </button>
   </div>
 </template>

@@ -154,7 +154,16 @@
   /* 리포트 명세 1-1-1 고정 영역·1-4 지표·1-5 표지 */
   --mast-height: 46px;
   --choice-height: 62px;
+  --section-height: 48px;
+  --read-step: 24px;
   --metric-size: 88px;
+  --hairline: 1px;
+  --turn: 480ms;
+  --slide: 200ms;
+  --draw: 800ms;
+  --font-wait: 1500ms;
+  --data-wait: 3000ms;
+  --curve: cubic-bezier(.22,.7,.3,1);
   --tab-rule: 2px; /* 지표/근거 글자 탭 밑줄 */
 
   /* 모양: 카드·그림자 없음, 그림 모서리 0, 둥근 모양은 지표 원뿐 */
