@@ -4,6 +4,7 @@ import './report.css'
 import { useRoute, useRouter } from 'vue-router'
 import CandidateDetail from './CandidateDetail.vue'
 import ReportTabs from './ReportTabs.vue'
+import ReportCoverArt from './ReportCoverArt.vue'
 import { dateTime, monthDay, monthDayTime } from '../../utils/format.js'
 
 const route = useRoute()
@@ -61,6 +62,36 @@ function openCover() {
 }
 
 const panel = ref(null)
+const motion = window.matchMedia?.('(prefers-reduced-motion: no-preference)')
+const choices = ref(null)
+function clearLight() {
+  choices.value?.style.removeProperty('--mx')
+  choices.value?.style.removeProperty('--my')
+}
+function light(event) {
+  if (current.value || !motion?.matches || event.pointerType === 'touch') return
+  const area = event.currentTarget
+  const box = area.getBoundingClientRect()
+  const tab = event.target.closest('[role=tab]')
+  const cell = tab?.getBoundingClientRect()
+  if (!cell && event.type === 'focusin') return
+  const x = ((cell ? cell.left + cell.width / 2 : event.clientX) - box.left) / box.width
+  const y = cell ? .5 : (event.clientY - box.top) / box.height
+  area.style.setProperty('--mx', x * 2 - 1)
+  area.style.setProperty('--my', y * 2 - 1)
+}
+
+function ink(event) {
+  const button = event.target.closest('button')
+  if (!button || !motion?.matches || !button.animate) return
+  const rect = button.getBoundingClientRect()
+  button.style.setProperty('--ink-x', event.detail ? (event.clientX - rect.left) / rect.width * 100 + '%' : '50%')
+  button.style.setProperty('--ink-y', event.detail ? (event.clientY - rect.top) / rect.height * 100 + '%' : '50%')
+  button.getAnimations().filter(a => a.id === 'ink').forEach(a => a.cancel())
+  button.animate([{ scale: '0', opacity: 1 }, { scale: '1', opacity: 0 }], {
+    id: 'ink', pseudoElement: '::after', duration: parseFloat(getComputedStyle(button).getPropertyValue('--turn')),
+  })
+}
 const compact = ref(false)
 const progress = ref(0)
 let peak = 0
@@ -86,6 +117,7 @@ onUnmounted(() => {
 
 let transition
 watch(() => route.hash, async value => {
+  clearLight()
   const id = current.value?.companyId || value.slice(1, 7)
   const change = async () => {
     hash.value = route.hash
@@ -111,7 +143,7 @@ watch(() => route.hash, async value => {
 </script>
 
 <template>
-  <main class="letter" :class="{ reading: current }" :data-state="status">
+  <main class="letter" :class="{ reading: current }" :data-state="status" @click.capture="ink">
     <header :class="{ compact }" @focusin="compact = false">
       <div class="fold" :inert="!!current">
         <div>
@@ -142,7 +174,9 @@ watch(() => route.hash, async value => {
           <button aria-label="주간 리포트, 처음 화면으로" @click="openCover">주간 리포트</button>
           <time :datetime="report.asOf" :aria-label="'평가 기준 ' + dateTime(report.asOf)">기준 {{ monthDay(report.asOf) }}</time>
         </div>
-        <div class="choices">
+        <div ref="choices" class="choices" @pointermove="light" @pointerleave="clearLight"
+          @focusin="light" @focusout="clearLight">
+          <ReportCoverArt v-if="!current" />
           <ReportTabs label="관찰 후보" :items="candidates" :active="current?.companyId"
             @choose="select($event, tab || 'metrics')" />
         </div>

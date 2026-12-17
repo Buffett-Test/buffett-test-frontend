@@ -56,7 +56,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
       <p>{{ candidate.shareSummary }}</p>
     </div>
   </section>
-  <section v-for="({ title, body, references }, i) in sections" :key="title" class="part" :class="{ price: i === 1 }">
+  <section v-for="({ title, body, references }, i) in sections" :key="title" class="part">
     <div class="column">
       <h3 v-if="i"><span class="figure">{{ i }}</span> {{ title }}</h3>
       <h3 v-else class="rule">{{ title }}</h3>
@@ -74,16 +74,23 @@ const visibleNotes = computed(() => props.tab === 'metrics'
               {{ m.name === 'FCF_YIELD' ? 'FCF 수익률' : m.name }}
             </span>
             <span v-if="m.valueType === 'NOT_AVAILABLE'">산출 불가 — {{ m.method }}</span>
-            <span v-else><span class="figure">{{ m.value?.toFixed(1) ?? '-' }}</span>{{ m.unit }}</span>
+            <span v-else><span class="figure">
+              <template v-for="(c, i) in (m.value?.toFixed(1) ?? '-')" :key="i">
+                <span v-if="/[0-9]/.test(c)" class="digit">
+                  <span class="type" :style="{ '--place': i }"><span aria-hidden="true" data-part="digit-strip"></span>{{ c }}</span>
+                </span>
+                <template v-else>{{ c }}</template>
+              </template>
+            </span>{{ m.unit }}</span>
           </div>
           <MetricComparison v-if="m.comparison && m.valueType !== 'NOT_AVAILABLE'" :metric="m" />
-          <div class="meta">{{ period(m.period) }} · {{ m.scope ?? '-' }}</div>
-          <div v-if="m.method && m.valueType !== 'NOT_AVAILABLE'" class="meta">{{ m.method }}</div>
+          <div class="meta" data-part="metric-period">{{ period(m.period) }} · {{ m.scope ?? '-' }}</div>
+          <div v-if="m.method && m.valueType !== 'NOT_AVAILABLE'" class="meta" data-part="metric-method">{{ m.method }}</div>
         </div>
       </div>
     </div>
   </section>
-  <RelativeChart v-if="tab === 'metrics' && candidate.relativeChart" :chart="candidate.relativeChart" />
+  <RelativeChart v-if="tab === 'metrics' && candidate.relativeChart" :chart="candidate.relativeChart" v-draw />
   <section v-if="visibleNotes.length" class="part">
     <div class="column">
       <h3 class="rule">주석 · 근거</h3>

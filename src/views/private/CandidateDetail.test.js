@@ -33,6 +33,27 @@ describe('시장 대비 움직임 (A05 §4-1)', () => {
   })
   const region = '[role=region][aria-label="시장 대비 움직임"]'
 
+  it('범례는 선 하나를 강조하고 재선택하면 모두 복구한다', async () => {
+    const part = render(chart).get(region)
+    const keys = part.findAll('button[aria-pressed]')
+    expect(keys.map(k => k.text())).toEqual(['시장 평균', '관찰 후보', '섹터 평균'])
+    const pressed = () => keys.filter(k => k.attributes('aria-pressed') === 'true').map(k => k.text())
+    await keys[1].trigger('click')
+    expect(pressed()).toEqual(['관찰 후보'])
+    await keys[2].trigger('click')
+    expect(pressed()).toEqual(['섹터 평균'])
+    await keys[2].trigger('click')
+    expect(pressed()).toEqual([])
+    expect(render({ ...chart, sector: null }).get(region).findAll('button')).toHaveLength(2)
+  })
+
+  it('굴리는 숫자는 장식이며 실제 소수와 단위, 산출 불가 사유가 한 번씩 읽힌다', () => {
+    const page = render(chart)
+    expect(page.findAll('[data-part="digit-strip"][aria-hidden="true"]')).toHaveLength(3)
+    expect(page.text().match(/12\.0배/g)).toHaveLength(1)
+    expect(page.text()).toContain('산출 불가 — 자유현금흐름 자료 없음')
+  })
+
   it.each(['반도체', null])('섹터(%s) 유무와 관계없이 범례 아래에서 기준선의 의미를 설명한다', sector => {
     const text = render({ ...chart, sector }).get(region).text()
     expect(text).toMatch(/관찰 후보.*시작일부터 그 시점까지의 등락률.*기준선 위.*시장 평균보다 높고.*아래.*낮습니다.*한국거래소/)
