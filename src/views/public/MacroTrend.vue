@@ -4,8 +4,12 @@ import { bisectCenter, extent } from 'd3-array'
 import { scaleLinear } from 'd3-scale'
 import { curveLinear, curveStepAfter, line } from 'd3-shape'
 import { macroValue, publicPeriod } from '../../utils/format.js'
+import { asOf, startOf } from './macroTime.js'
 
-const props = defineProps({ item: { type: Object, required: true } })
+// date: 지면 날짜 또는 다른 그래프가 훑는 날짜(함께 훑기, 사용자 결정 2026-12-17). 없으면 최신.
+// 이 그래프를 직접 훑으면 그 시작일을 inspect로 알리고, 떠나면 null을 알린다
+const props = defineProps({ item: { type: Object, required: true }, date: { type: String, default: null } })
+const emit = defineEmits(['inspect'])
 const selected = ref(null)
 const plot = computed(() => {
   const { key, points } = props.item
@@ -42,23 +46,34 @@ const plot = computed(() => {
   }
 })
 const last = computed(() => plot.value.samples.length - 1)
-const index = computed(() => selected.value ?? last.value)
+const synced = computed(() => {
+  if (!props.date) return null
+  const i = asOf(plot.value.samples, props.date)
+  return i < 0 ? null : i
+})
+const index = computed(() => selected.value ?? synced.value ?? last.value)
+const shown = computed(() => selected.value !== null || synced.value !== null)
+
+function choose(i) {
+  selected.value = i
+  emit('inspect', i === null ? null : startOf(plot.value.samples[i].period))
+}
 const point = computed(() => plot.value.samples[index.value])
 const readout = computed(() => publicPeriod(point.value.period) + ' · ' + macroValue(point.value.value, props.item.unit))
 
 function inspect(event) {
   const { left, width } = event.currentTarget.getBoundingClientRect()
-  selected.value = bisectCenter(plot.value.positions, (event.clientX - left) / width * 300)
+  choose(bisectCenter(plot.value.positions, (event.clientX - left) / width * 300))
 }
 function leave(event) {
-  if (event.pointerType === 'mouse') selected.value = null
+  if (event.pointerType === 'mouse') choose(null)
 }
 function navigate(event) {
   const i = index.value
   const next = { Home: 0, End: last.value, ArrowLeft: i-1, ArrowDown: i-1, ArrowRight: i+1, ArrowUp: i+1 }
   if (!Object.hasOwn(next, event.key)) return
   event.preventDefault()
-  selected.value = Math.max(0, Math.min(next[event.key], last.value))
+  choose(Math.max(0, Math.min(next[event.key], last.value)))
 }
 </script>
 
@@ -66,7 +81,7 @@ function navigate(event) {
   <div v-if="plot" class="trend">
     <div class="caption">
       <span>최근 1년 · {{ plot.cycle }}</span>
-      <span v-if="selected !== null">{{ readout }}</span>
+      <span v-if="shown">{{ readout }}</span>
     </div>
     <div data-part="y-axis" class="axis">
       <span v-for="tick in plot.ticks" :key="tick.y" data-part="tick" :style="{ top: tick.y + '%' }">{{ tick.label }}</span>
@@ -75,7 +90,7 @@ function navigate(event) {
       :aria-label="item.name + ' 최근 1년 추이'" :aria-valuemin="1" :aria-valuemax="last + 1"
       :aria-valuenow="index + 1" :aria-valuetext="readout"
       @pointerdown="inspect" @pointermove="inspect" @pointerleave="leave"
-      @keydown="navigate" @blur="selected = null">
+      @keydown="navigate" @blur="choose(null)">
       <span v-for="tick in plot.ticks" :key="tick.y" class="guide" :style="{ top: tick.y + '%' }"></span>
       <svg aria-hidden="true" viewBox="0 0 300 100" preserveAspectRatio="none">
         <path v-if="plot.path" :d="plot.path" />
@@ -89,7 +104,7 @@ function navigate(event) {
           </template>
         </template>
       </svg>
-      <span v-if="plot.path || selected !== null" class="cursor" :class="{ active: selected !== null }" :style="{ left: point.x / 3 + '%' }">
+      <span v-if="plot.path || shown" class="cursor" :class="{ active: shown }" :style="{ left: point.x / 3 + '%' }">
         <i :style="{ top: point.y + '%' }"></i>
       </span>
     </div>

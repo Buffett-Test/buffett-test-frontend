@@ -138,7 +138,7 @@
   --min-target: 44px;
   --measure: 720px; /* 최대 폭 */
   /* 중단점. @media 조건에는 var()를 쓸 수 없어 값을 그대로 적는다: @media (min-width: 720px).
-     raw-values.test.js가 --bp-* 값만 조건 안에서 허용한다. 720px 이상 지표 칸 2열(명세 1-4 ③) */
+     raw-values.test.js가 --bp-* 값만 조건 안에서 허용한다. */
   --bp-wide: 720px;
 
   /* 간격 3-2. 소제목 위 --sp-6, 아래 --sp-3 */
@@ -163,6 +163,9 @@
   --section-height: 48px;
   --read-step: 24px;
   --metric-size: 88px;
+  --metric-compact: 64px;
+  --fs-metric: 32px;
+  --fs-metric-note: 14px; /* 비공개 당시 지표 비교·기간·범위·계산식에만 적용 */
   /* 명세 1-4 ③ 지표별 비교 괘선 */
   --comparison-company: 4px;
   --comparison-mean: 2px;
@@ -170,10 +173,28 @@
   --turn: 480ms;
   --slide: 200ms;
   --draw: 800ms;
+  --report-sunrise: 3800ms;
+  --paper-light: color-mix(in srgb, white 32%, transparent);
+  --beam: color-mix(in srgb, white 58%, transparent);
+  --ink-wash: color-mix(in srgb, currentColor 18%, transparent);
   --font-wait: 1500ms;
   --data-wait: 3000ms;
   --curve: cubic-bezier(.22,.7,.3,1);
   --tab-rule: 2px; /* 지표/근거 글자 탭 밑줄 */
+
+  /* 공개 홈 기업 둘러보기(사용자 결정 2026-12-16, stripe.press 첫 화면 참고). 표지는 책처럼 원근으로 돌아간다 */
+  --dwell: 3000ms; /* 자동 넘김 간격(3초, 사용자 결정 2026-12-17). 움직임 줄이기면 자동 넘김 없음 */
+  --roll: 700ms; /* 표지 금액 활자가 굴러 멈추는 시간(사용자 결정 2026-12-17) */
+  --roll-step: 60ms; /* 자릿수마다 늦게 출발하는 간격: 앞자리부터 차례로 선다 */
+  --ink-reach: 30vh; /* 스크롤 잉크: 괘선이 화면 아래 끝에 들어온 뒤 이만큼 더 내리면 다 그어진다. 페이지 끝의 마지막 선은 절반에서 끝남(바닥까지 내려도 다 그어지게)(사용자 결정 2026-12-17) */
+  --cover-max: 300px; /* 표지 최대 폭. 좁은 화면은 열 폭의 80% */
+  --cover-step: 58%; /* 옆 표지가 비켜 서는 거리(표지 폭 기준) */
+  --cover-depth: 140px; /* 옆 표지가 뒤로 물러나는 깊이 */
+  --cover-tilt: 34deg; /* 옆 표지가 돌아선 각도 */
+  --cover-lean: 6deg; /* 마우스 포인터를 따라 카드가 기우는 최대 각도 */
+  --cover-drift: 10px; /* 마우스 포인터를 따라 카드가 움직이는 최대 거리 */
+  --cover-perspective: 1100px;
+  --backdrop-fade: 160px; /* 배경 그림 위·아래가 종이로 사라지는 높이(바깥 절반은 완전히 종이). 넓은 화면에서 그림의 빈 띠가 잘려도 제목·넘김 단추 줄은 종이 위에 놓인다(12-17, 게이트 G6 그림 대비) */
 
   /* 모양: 카드·그림자 없음, 그림 모서리 0, 둥근 모양은 지표 원뿐 */
   --radius: 0;
@@ -198,7 +219,10 @@
 
   /* 그림 세기(그림_배치_계획 2-0) */
   --art-side-opacity: 0.35;
-  --art-public-title-size: 240%; /* 공개 제목 옆 장부와 돋보기, 그림 배치 2-2 */
+  --art-title-opacity: 0.6; /* 공개 제목 그림(책상 선 위 정물), 그림 배치 2-2 */
+  --art-title-width: 80%; /* 제목 칸 폭 대비(사용자 결정 2026-12-17: 처음 크기에서 20% 축소) */
+  --art-name-height: 48px; /* 기업 상세의 이름 옆 그림: 360px에서 다섯 글자 이름까지 나란히 */
+  --art-name-height-wide: 96px;
   --art-footer-opacity: 0.4;
   --art-under-text-max: 0.08; /* 문단이 놓이는 곳의 상한(세기 2) */
 }

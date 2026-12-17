@@ -52,3 +52,14 @@ export function publicPeriod(value, type) {
 export function baseDate(value) {
   return dateTime(value?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'))
 }
+
+/** 0.108483 → 10.8%. 지분율처럼 작은 변동이 의미 있는 값은 digits 2 */
+export function percent(value, digits = 1) {
+  if (value == null) return '-'
+  return new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+}
+
+/** 18162721, '주' → 18,162,721주 */
+export function count(value, unit) {
+  return value == null ? '-' : value.toLocaleString('ko-KR') + unit
+}

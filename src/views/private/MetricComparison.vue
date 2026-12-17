@@ -21,7 +21,7 @@ const rows = computed(() => {
 <template>
   <div v-if="rows.length" role="group" class="comparison meta"
     :aria-label="(metric.name === 'FCF_YIELD' ? 'FCF 수익률' : metric.name) + ' 비교'">
-    <div v-for="row in rows" :key="row.label">
+    <div v-for="(row, index) in rows" :key="row.label" :style="{ '--row': index }">
       <span>{{ row.label }}</span>
       <span><i v-if="row.value >= 0" aria-hidden="true" :style="{ width: row.width + '%' }"></i></span>
       <span class="mono">{{ row.value.toFixed(1) }}{{ metric.unit }}</span>
@@ -34,7 +34,7 @@ const rows = computed(() => {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   gap: var(--sp-1) var(--sp-3);
-  margin-block: var(--sp-4);
+  margin-block: var(--sp-4) var(--sp-2);
 }
 .comparison > div {
   grid-column: 1 / -1;
@@ -43,7 +43,15 @@ const rows = computed(() => {
   align-items: center;
 }
 .comparison > div:first-child { color: var(--ink); }
+@media (hover: hover) {
+  .comparison > div:hover { color: var(--blue); }
+  .comparison:has(> div:hover) > div:not(:hover) i { opacity: .55; }
+}
 .mono { text-align: right; }
+@media (width < 720px) {
+  .comparison { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-1); }
+  .comparison > div > :nth-child(2) { grid-area: 2 / 1 / 3 / -1; }
+}
 i {
   display: block;
   background: currentColor;

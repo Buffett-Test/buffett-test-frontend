@@ -32,6 +32,49 @@ afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks() })
 const tab = (wrapper, name) => wrapper.findAll('[role=tab]').find(t => t.text().includes(name))
 const panel = wrapper => wrapper.get('[role=tabpanel]')
 
+it.each(['metrics', 'evidence'])('%s 본문에 포인터를 올려도 종이 조명이 생기지 않는다', async section => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  respond(200, example)
+  const { wrapper } = await open('/r/x#005930-' + section)
+  try {
+    await panel(wrapper).get('h2').trigger('pointermove', { clientX: 120, clientY: 180 })
+    expect(panel(wrapper).find('[style*="--light-x:"], [style*="--mx:"]').exists()).toBe(false)
+  } finally {
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('제목 위에는 조명을 만들지 않고 그림을 떠나면 표지의 기울기를 초기화한다', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  respond(200, example)
+  const { wrapper } = await open('/r/x')
+  try {
+    const art = wrapper.get('[data-part=cover-art]')
+    const title = wrapper.get('h1')
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 360, height: 300 })
+    await art.trigger('pointermove', { clientX: 100, clientY: 100 })
+    expect(wrapper.find('[style*="--mx:"]').exists()).toBe(true)
+    await wrapper.find('[style*="--mx:"]').trigger('pointerleave')
+    await title.trigger('pointermove', { clientX: 100, clientY: 20 })
+    expect(wrapper.find('[style*="--light-x:"], [style*="--mx:"]').exists()).toBe(false)
+  } finally {
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('표지 장식은 읽기 대상에서 제외하고 선택 후 제거한다', async () => {
+  respond(200, example)
+  const { wrapper } = await open('/r/x')
+  expect(wrapper.get('[data-part="cover-art"]').attributes('aria-hidden')).toBe('true')
+  expect(wrapper.get('[data-part="cover-art"] [alt=""]').attributes('src')).toBe('/images/cover-omaha.webp')
+  await tab(wrapper, '삼성전자').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[data-part="cover-art"]').exists()).toBe(false)
+  wrapper.unmount()
+})
+
 it('상세 읽기 진행선은 장식이며 탭을 바꾸면 처음으로 돌아간다', async () => {
   respond(200, example)
   const { wrapper } = await open('/r/x#005930-metrics')
