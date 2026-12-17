@@ -105,11 +105,18 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     expect(css.slice(css.indexOf('& .grounds {')).split('}')[0]).toMatch(/font-family:\s*var\(--font-ui\)/)
   })
 
-  it('공개 제목의 장부·돋보기는 기존 배경 높이 160%의 1.5배다', () => {
-    expect(tokens['--art-public-title-size']).toBe('240%')
+  it('공개 제목 그림은 시장 흐름과 기업이 다르고 리포트의 옆 그림을 쓰지 않는다(사용자 결정 2026-12-17)', () => {
+    const css = readFileSync(new URL('../views/public/public.css', import.meta.url), 'utf8')
+    for (const name of ['head-market.webp', 'head-company.webp']) {
+      expect(css).toContain('/images/' + name)
+      expect(readFileSync(new URL('../../public/images/' + name, import.meta.url)).length).toBeLessThan(80 * 1024)
+    }
+    expect(css).not.toContain('side.webp')
+    expect(tokens['--art-title-opacity']).toBeTruthy()
   })
 
-  it('설계 §2 하한: 가장 작은 글자 16px, 누름 44px', () => {
+  it('일반 글자 16px, 당시 지표의 비교·기간·범위·계산식만 14px, 누름 44px', () => {
+    expect(tokens['--fs-metric-note']).toBe('14px')
     expect(tokens['--fs-meta']).toBe('16px')
     expect(tokens['--min-text']).toBe('16px')
     expect(tokens['--min-target']).toBe('44px')
@@ -128,5 +135,18 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     // 14%에서 게이트 G6 종이 대비가 4.37:1(360px)·4.29:1(1280px)로 모자랐고 8%에서 4.58:1이었다(개선계획 M6).
     const alpha = Number(tokens['--vignette'].match(/(\d+(?:\.\d+)?)%,\s*transparent\)/)[1])
     expect(alpha).toBeLessThanOrEqual(8)
+  })
+})
+
+describe('공개 홈 둘러보기 자동 넘김', () => {
+  it('3초마다 다음 기업으로 넘긴다(사용자 결정 2026-12-17)', () => {
+    expect(tokens['--dwell']).toBe('3000ms')
+  })
+})
+
+describe('공개 홈 활자 굴리기·잉크 시간', () => {
+  it('토큰이 있다(사용자 결정 2026-12-17)', () => {
+    for (const name of ['--roll', '--roll-step']) expect(tokens[name], name).toMatch(/^\d+ms$/)
+    expect(tokens['--ink-reach']).toMatch(/^\d+vh$/)
   })
 })

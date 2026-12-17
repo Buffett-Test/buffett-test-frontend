@@ -67,3 +67,14 @@ describe('시장 흐름 변화량 (사용자 결정 2026-12-16)', () => {
     for (const series of data.series) expect(macroChange(series), series.key).not.toBeNull()
   })
 })
+
+describe('지난 지면의 변화량(사용자 결정 2026-12-17)', async () => {
+  const { macroChangeAsOf } = await import('./macroChange.js')
+  it('그날까지의 관측만으로 같은 규칙을 쓰고, 기준금리 변동 없음의 기준은 남은 첫 관측부터', () => {
+    const base = item('BASE_RATE', monthly([0.03, 0.03, 0.0275, 0.0275]))
+    expect(macroChangeAsOf(base, '2026-02-15')).toEqual({ direction: 'flat', amount: null, basis: '2026-01부터' })
+    expect(macroChangeAsOf(base, '2026-04-02')).toEqual({ direction: 'down', amount: '0.25%p', basis: '2026-03부터' })
+    expect(macroChangeAsOf(base, '2025-12-31')).toBe(null)
+    expect(macroChangeAsOf(base, null)).toEqual(macroChange(base))
+  })
+})

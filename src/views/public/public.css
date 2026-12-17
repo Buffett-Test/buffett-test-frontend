@@ -1,5 +1,9 @@
 /* 공개 영역 */
+/* 내용이 짧아 세로 스크롤 막대가 없어져도 그 자리를 비워 둔다: 본문 폭과 위치가 흔들리지 않게(사용자 결정 2026-12-17) */
+html:has(.appendix) { scrollbar-gutter: stable; }
 body:has(.appendix) { margin: 0; }
+/* 홈 둘러보기 배경이 화면 가로 전체를 재는 기준(100cqw = 스크롤바를 뺀 폭) */
+#app:has(> .appendix) { container-type: inline-size; }
 .appendix {
   max-width: var(--measure);
   margin: auto;
@@ -42,7 +46,7 @@ body:has(.appendix) { margin: 0; }
     border-bottom: var(--rule-strong);
   }
   & header > a { font: var(--fw-strong) var(--fs-meta)/var(--lh-meta) var(--font-body); }
-  & header a, & .destinations a, & .directory a {
+  & header a, & .destinations a {
     color: inherit;
     text-decoration: none;
   }
@@ -65,12 +69,16 @@ body:has(.appendix) { margin: 0; }
   & h1::after {
     content: '';
     position: absolute;
-    inset: 0 0 0 45%;
-    background: url('/images/side.webp') right center / auto var(--art-public-title-size) no-repeat;
-    mask-image: linear-gradient(to right, transparent, currentColor);
-    opacity: var(--art-side-opacity);
+    inset: auto 0 0 auto;
+    width: var(--art-title-width);
+    aspect-ratio: 1440 / 332;
+    /* 그림 속 책상 선(아래에서 2.4%)을 제목 칸의 아래 끝에 맞춘다: 시장 흐름에서는 그 자리의 괘선과 한 줄이 된다 */
+    transform: translateY(2.4%);
+    background: url('/images/head-company.webp') right bottom / auto 100% no-repeat;
+    opacity: var(--art-title-opacity);
     z-index: -1;
   }
+  & h1[data-art=market]::after { background-image: url('/images/head-market.webp'); }
   & h2 {
     font: var(--fs-lead)/var(--lh-lead) var(--font-title);
     letter-spacing: var(--ls-lead);
@@ -82,7 +90,7 @@ body:has(.appendix) { margin: 0; }
     color: var(--ink-body);
     text-wrap: pretty;
   }
-  & .destinations, & .directory, & .figures, & .ledger {
+  & .destinations, & .figures, & .ledger {
     border-block: var(--rule-strong);
   }
   & .destinations { margin-top: var(--sp-5); }
@@ -94,8 +102,73 @@ body:has(.appendix) { margin: 0; }
   }
   & .destinations a + a { border-top: var(--rule); }
   & .destinations span { font-size: var(--fs-lead); }
-  & :is(.destinations,.directory) a:hover, & button:hover { background: var(--paper-2); }
+  & .destinations a:hover, & button:hover { background: var(--paper-2); }
   & .number, & td { font: var(--fs-meta)/var(--lh-meta) var(--font-label); }
+  /* 시장 흐름 지면(사용자 결정 2026-12-17): 제호 아래 발행일 줄(겹괘선)과 지면 날짜 막대 */
+  & .dateline {
+    margin-bottom: var(--sp-3);
+    padding-block: var(--sp-2) var(--sp-3);
+    border-top: var(--rule-strong);
+    border-bottom: calc(var(--hairline) * 3) double var(--ink);
+    font: var(--fs-meta)/var(--lh-meta) var(--font-ui);
+  }
+  & .dateline > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--sp-3); color: var(--ink-2); }
+  & .issue { font: var(--fs-lead)/var(--lh-lead) var(--font-title); letter-spacing: var(--ls-lead); color: var(--ink); font-variant-numeric: tabular-nums; }
+  /* 날짜 눈금자(사용자 결정 2026-12-17). 눈금 구역(누름 높이) 아래에 달 이름 한 줄, 그 위를 막대가 덮는다.
+     손잡이(바늘)는 양끝에서 제 폭의 절반만큼 안쪽에 서므로 눈금도 같은 만큼 들여 자리를 맞춘다 */
+  & .board { --needle: var(--sp-4); position: relative; margin-top: var(--sp-1); }
+  & .scale {
+    position: relative;
+    height: calc(var(--min-target) + 1lh);
+    margin-inline: calc(var(--needle) / 2);
+    color: var(--ink-2);
+  }
+  /* 지나온 쪽은 굵은 선, 남은 쪽은 실선 */
+  & .scale::before, & .scale::after { content: ''; position: absolute; top: var(--min-target); left: 0; }
+  & .scale::before { right: 0; border-top: var(--rule); }
+  & .scale::after { width: var(--at); border-top: var(--tab-rule) solid var(--ink); }
+  & .mark, & .peek { position: absolute; bottom: 1lh; border-left: var(--rule); }
+  & .mark { height: var(--sp-2); }
+  & .mark.month { height: var(--sp-4); border-left: var(--rule-strong); }
+  & .mark span { position: absolute; top: 100%; left: 0; display: none; transform: translateX(-50%); white-space: nowrap; }
+  & .mark.quarter span { display: block; }
+  & .peek { height: var(--min-target); border-left: var(--rule-dot); }
+  & .board input[type=range] {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  & .board input::-webkit-slider-runnable-track { height: 100%; }
+  & .board input::-moz-range-track { height: 100%; background: none; }
+  /* 잉크 바늘: 세모 머리에서 눈금 선(전체 높이의 65%)까지 내려오는 침 */
+  & .board input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--needle);
+    height: 100%;
+    background: var(--ink);
+    clip-path: polygon(0 0, 100% 0, 100% 8%, 55% 24%, 55% 65%, 45% 65%, 45% 24%, 0 8%);
+  }
+  & .board input::-moz-range-thumb {
+    width: var(--needle);
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: var(--ink);
+    clip-path: polygon(0 0, 100% 0, 100% 8%, 55% 24%, 55% 65%, 45% 65%, 45% 24%, 0 8%);
+  }
+  & .dateline + .figures { border-top: 0; }
+  & .headline .roll::before {
+    transform: translateY(calc(var(--d) * -1lh));
+    transition: transform var(--roll) var(--curve) calc(var(--i) * var(--roll-step));
+  }
   & .figures { display: grid; margin-bottom: var(--sp-3); }
   & .figures section { display: flex; flex-direction: column; min-width: 0; }
   & section { padding-block: var(--sp-4); }
@@ -136,19 +209,23 @@ body:has(.appendix) { margin: 0; }
   & [role=group] button { flex: 1; white-space: nowrap; }
   & button + button { border-left: 0; }
   & button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-  & .directory { margin-top: var(--sp-2); }
-  & .directory > * {
-    display: grid;
-    grid-template-columns: 1fr var(--metric-size) var(--sp-7);
-    align-items: center;
-    min-height: var(--min-target);
-    padding-block: var(--sp-2);
-  }
-  & .directory > * > :not(:first-child) { text-align: right; }
-  & .directory > p { display: block; }
-  & .directory a, & .source { border-top: var(--rule-dot); }
-  & .directory a span:first-child { font: var(--fs-body)/var(--lh-body) var(--font-body); }
+  & .source { border-top: var(--rule-dot); }
   & .ledger { overflow-x: auto; }
+  /* 가로 스크롤 막대(사용자 결정 2026-12-17): 가는 괘선 위를 움직이는 각진 잉크 막대. 화살표 단추 없음.
+     scrollbar-color를 함께 쓰면 Chrome이 아래 모양을 무시하므로, 지원하지 않는 브라우저에만 준다 */
+  & :is(.ledger, .letters)::-webkit-scrollbar { height: var(--sp-3); }
+  & :is(.ledger, .letters)::-webkit-scrollbar-button { display: none; }
+  & :is(.ledger, .letters)::-webkit-scrollbar-track {
+    background: linear-gradient(var(--rule-color), var(--rule-color)) center / 100% var(--hairline) no-repeat;
+  }
+  & :is(.ledger, .letters)::-webkit-scrollbar-thumb {
+    border-block: var(--sp-1) solid transparent;
+    background: var(--ink-2) padding-box;
+  }
+  & :is(.ledger, .letters)::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: var(--ink); }
+  @supports not selector(::-webkit-scrollbar) {
+    & :is(.ledger, .letters) { scrollbar-width: thin; scrollbar-color: var(--ink-2) transparent; }
+  }
   & table { border-spacing: 0; width: 100%; }
   & :is(th,td) {
     text-align: right;
@@ -189,7 +266,234 @@ body:has(.appendix) { margin: 0; }
   &:has([data-state]:is([data-state=empty],[data-state=failed],[data-state=missing])) footer::after {
     opacity: var(--art-under-text-max);
   }
+  /* 화면 읽기용 제목(공개 홈, 사용자 결정 2026-12-16 2차): 보이지 않게 두고 옆 그림(::after)도 함께 가린다 */
+  & .visually-hidden {
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* 공개 홈 기업 둘러보기(사용자 결정 2026-12-16, stripe.press 첫 화면 참고). 카드는 한 장만 보인다.
+     표지는 카드가 아니라 책 표지: 그림자·둥근 모서리 없이 괘선 테두리와 안쪽 겹선. 색은 놓인 순서로만 바꾼다(판단 없음) */
+  & .showcase {
+    position: relative;
+    isolation: isolate;
+    padding-block: var(--sp-5) var(--sp-4);
+    border-bottom: var(--rule-strong);
+  }
+  & .showcase > h2 { margin: 0 0 var(--sp-4); font: var(--fs-body)/var(--lh-body) var(--font-title); letter-spacing: var(--ls-body); }
+  /* 배경 그림: 본문 칸을 넘어 화면 가로 전체(#app 폭 = 스크롤바 뺀 화면 폭, cqw). 카드 차례마다 겹쳐 바뀐다 */
+  & .backdrop {
+    position: absolute;
+    inset-block: 0;
+    left: calc(50% - 50cqw);
+    width: 100cqw;
+    z-index: -1;
+    pointer-events: none;
+    /* 위·아래 가장자리는 종이로 사라진다(그림 구도 규칙). cover로 잘린 빈 띠를 대신한다: 바깥 절반은 종이(제목·넘김 단추 줄 자리), 안쪽 절반에서 그림이 짙어진다 */
+    mask-image: linear-gradient(transparent calc(var(--backdrop-fade) / 2), currentColor var(--backdrop-fade), currentColor calc(100% - var(--backdrop-fade)), transparent calc(100% - var(--backdrop-fade) / 2));
+  }
+  & .backdrop > * {
+    position: absolute;
+    inset: 0;
+    background: center / cover no-repeat;
+    opacity: 0;
+    transition: opacity var(--turn) var(--curve);
+  }
+  & .backdrop > [data-active] { opacity: 1; }
+  & .showcase .number { color: var(--ink-2); }
+  & .stage {
+    display: grid;
+    perspective: var(--cover-perspective);
+    overflow-x: clip;
+    overflow-y: visible;
+    padding-block: var(--sp-2);
+    touch-action: pan-y;
+    user-select: none;
+  }
+  & .slide {
+    grid-area: 1 / 1;
+    justify-self: center;
+    align-self: center;
+    width: min(80%, var(--cover-max));
+    /* 카드 기울기의 원근. preserve-3d는 쓰지 않는다: 기운 카드 일부가 자리 평면 뒤로 들어가 클릭을 자리 요소가 가로챈다(12-16 실측) */
+    perspective: var(--cover-perspective);
+    /* 자리(--offset) + 끄는 만큼(--pull, 카드 폭 비율) */
+    transform:
+      translateX(calc(var(--offset, 0) * var(--cover-step) + var(--pull, 0) * 100%))
+      translateZ(calc(var(--depth, 0) * var(--cover-depth) * -1))
+      rotateY(calc((var(--offset, 0) + var(--pull, 0)) * var(--cover-tilt) * -1));
+    transition: transform var(--turn) var(--curve), opacity var(--turn) var(--curve);
+  }
+  & .slide:not([aria-current]) { opacity: 0; pointer-events: none; }
+  & .slide[data-depth="2"] { display: none; } /* 두 칸 넘게 떨어진 카드는 그리지 않는다 */
+  & [data-dragging] .slide { transition: none; }
+  & [data-dragging] { cursor: grabbing; }
+  & .cover {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+    aspect-ratio: 3 / 4; /* 내용이 더 길면 표지가 늘어난다(글자를 자르지 않음) */
+    padding: var(--sp-4);
+    background: var(--paper);
+    color: var(--ink);
+    border: var(--rule-strong);
+    outline: var(--rule);
+    outline-offset: calc(-1 * var(--sp-2));
+    cursor: pointer;
+    text-decoration: none;
+    /* 마우스 포인터를 따라 기울고 살짝 따라온다(--lean-x·--lean-y는 -1~1, 사용자 결정 2026-12-16 3차) */
+    transform:
+      translate(calc(var(--lean-x, 0) * var(--cover-drift)), calc(var(--lean-y, 0) * var(--cover-drift)))
+      rotateX(calc(var(--lean-y, 0) * var(--cover-lean) * -1))
+      rotateY(calc(var(--lean-x, 0) * var(--cover-lean)));
+    transition: transform var(--slide) var(--curve);
+  }
+  & .cover[data-tone=paper-2] { background: var(--paper-2); }
+  & .cover[data-tone=ink] { background: var(--ink); color: var(--paper); border-color: var(--ink); outline-color: var(--paper); }
+  & .cover[data-tone=ink] :is(.number, dt, .cover-period, .cover-foot) { color: var(--paper); }
+  & .cover.skeleton { margin: 0; }
+  & .cover-name {
+    margin-block: var(--sp-3) var(--sp-1);
+    font: var(--fw-heading) var(--fs-lead)/var(--lh-lead) var(--font-heading);
+    letter-spacing: var(--ls-lead);
+    text-wrap: balance;
+    word-break: normal;
+  }
+  & .cover-period, & .cover-foot { font: var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
+  & .cover dl { margin: 0 0 auto; border-top: var(--rule); }
+  & .cover dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding-block: var(--sp-1);
+    border-bottom: var(--rule-dot);
+  }
+  & .cover dt { font: var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
+  & .cover dd { margin: 0; color: inherit; white-space: nowrap; }
+  /* 숫자 활자 굴리기(사용자 결정 2026-12-17): 자릿수마다 0~9 띠. 옆 카드에서는 0에 서 있다가 현재 카드가 되면 앞자리부터 굴러 선다 */
+  & .roll-face { display: inline-flex; }
+  & .glyph::before { content: attr(data-c); }
+  /* 칸 폭은 멈출 숫자 자신의 폭(::after, 숨김). 띠(::before)는 그 위에 겹쳐 가운데 맞춤: 멈추면 원래 글자 간격 그대로 */
+  & .roll { position: relative; display: inline-block; height: 1lh; overflow: hidden; vertical-align: top; }
+  & .roll::after { content: attr(data-c); visibility: hidden; }
+  & .roll::before {
+    content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+    position: absolute;
+    inset: 0 auto auto 50%;
+    translate: -50% 0;
+    white-space: pre;
+    text-align: center;
+  }
+  & [aria-current] .roll::before {
+    transform: translateY(calc(var(--d) * -1lh));
+    transition: transform var(--roll) var(--curve) calc(var(--i) * var(--roll-step));
+  }
+  & .cover .cover-mark { color: inherit; }
+  & .cover .cover-go {
+    display: flex;
+    justify-content: space-between;
+    font: var(--fs-meta)/var(--lh-meta) var(--font-ui);
+    border-top: var(--rule);
+  }
+  & .cover:hover .cover-go { text-decoration: underline; }
+  & .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+  }
+  & .controls .progress {
+    flex: auto;
+    height: var(--hairline);
+    background: var(--rule-color);
+  }
+  & .controls .progress span { display: block; height: 100%; width: 0; background: var(--ink); }
+  & [data-running] .controls .progress span { animation: dwell var(--dwell) linear forwards; }
+  & .controls button { white-space: nowrap; font: var(--fs-meta)/var(--lh-meta) var(--font-ui); }
+  & .controls > .number { white-space: nowrap; }
+
+  /* 시장 흐름 한 줄: 지표 5개 최신값(차트 없이, 명세 2절) */
+  & .pulse { margin-top: var(--sp-5); border-top: var(--rule-strong); }
+  & .pulse-head { display: flex; justify-content: space-between; width: 100%; color: inherit; text-decoration: none; font: var(--fs-lead)/var(--lh-lead) var(--font-title); }
+  & .pulse-head:hover { text-decoration: underline; }
+  & .pulse dl { display: grid; grid-template-columns: repeat(2, 1fr); margin: var(--sp-2) 0 0; }
+  & .pulse dl div { padding: var(--sp-3) var(--sp-2) var(--sp-3) 0; border-top: var(--rule-dot); min-width: 0; }
+  & .pulse dt { font: var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
+  & .pulse dd { margin: 0; display: flex; flex-direction: column; }
+  & .pulse strong { font: var(--fs-lead)/var(--lh-lead) var(--font-title); }
+  & .pulse dd .number { color: var(--ink-2); }
+  & .home .intro { margin-top: var(--sp-5); }
+
+  /* 스크롤 잉크(사용자 결정 2026-12-17, 같은 날 "로딩이 아니라 스크롤에 따라"로 바꿈): 굵은 괘선의 길이가 스크롤 위치에 묶인다.
+     선이 화면 아래 끝에 들어올 때 0, 거기서 --ink-reach만큼 더 내리면 다 그어진다. 올리면 거꾸로 지워진다.
+     그리는 동안은 테두리 대신 같은 자리의 배경 선. 지원하지 않는 브라우저·움직임 줄이기는 처음부터 테두리 그대로 */
+  @media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    & :is(.showcase, .pulse, .destinations) {
+      background-repeat: no-repeat;
+      background-origin: border-box;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+    }
+    /* 아랫변 선: 요소 끝이 화면 아래에 닿을 때(entry 100%)부터. 윗변 선: 요소 머리가 화면 아래에 닿을 때(cover 0%)부터 */
+    & .showcase {
+      border-bottom-color: transparent;
+      background-image: linear-gradient(var(--ink), var(--ink));
+      background-position: left bottom;
+      background-size: var(--ink-run) var(--hairline);
+      animation-name: ink-run;
+      animation-timeline: view();
+      animation-range: entry 100% entry calc(100% + var(--ink-reach));
+    }
+    & .pulse {
+      border-top-color: transparent;
+      background-image: linear-gradient(var(--ink), var(--ink));
+      background-position: left top;
+      background-size: var(--ink-run) var(--hairline);
+      animation-name: ink-run;
+      animation-timeline: view();
+      animation-range: cover 0% cover var(--ink-reach);
+    }
+    & .destinations {
+      border-block-color: transparent;
+      background-image: linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
+      background-position: left top, right bottom;
+      background-size: var(--ink-run) var(--hairline), var(--ink-run-2) var(--hairline);
+      animation-name: ink-run, ink-run-2;
+      animation-timeline: view(), view();
+      /* 아랫변은 페이지 끝 가까이라 남은 스크롤이 짧다: 절반 거리에서 다 그어진다 */
+      animation-range: cover 0% cover var(--ink-reach), entry 100% entry calc(100% + var(--ink-reach) / 2);
+    }
+    /* 시장 흐름 지표 사이 가로 괘선(사용자 결정 2026-12-17). 넓은 화면 둘째 칸은 윗선이 없다 */
+    & .figures section + section {
+      border-top-color: transparent;
+      background: linear-gradient(var(--rule-color), var(--rule-color)) left top / var(--ink-run) var(--hairline) no-repeat border-box;
+      animation: ink-run linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover var(--ink-reach);
+    }
+    @media (min-width: 720px) {
+      & .figures section:nth-child(2) { background: none; }
+    }
+  }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & :is(.slide, .cover, .backdrop > *) { transition: none; }
+    & :is([aria-current], .headline) .roll::before { transition: none; }
+    & .controls .progress span { animation: none; }
+  }
+
   @media (min-width: 720px) {
+    /* 시장 흐름 2열 규칙(section:nth-child)이 홈 구역에 닿지 않게 */
+    & main.home > section { border-left: 0; padding-left: 0; }
+    & .pulse dl { grid-template-columns: repeat(5, 1fr); }
+    & .cover-name { font-size: var(--fs-head); line-height: var(--lh-head); letter-spacing: var(--ls-head); }
     & input { flex-basis: 50%; }
     & .figures { grid-template-columns: repeat(2,1fr); }
     & .figures section:nth-child(odd):not(:last-child) { padding-right: var(--sp-4); }
@@ -197,5 +501,15 @@ body:has(.appendix) { margin: 0; }
     & section:nth-child(even) { border-left: var(--rule); padding-left: var(--sp-4); }
     & section:last-child:nth-child(odd) { grid-column: span 2; }
     & h1 { font-size: var(--fs-display); }
+    & .issue { font-size: var(--fs-metric); }
+    & .mark span { display: block; }
   }
 }
+/* 자동 넘김 진행 선: --dwell 동안 0 → 100% */
+@keyframes dwell { to { width: 100%; } }
+
+/* 스크롤 잉크의 진행률(윗변·아랫변). 등록해야 애니메이션이 이어진다. 기본은 다 그음 */
+@property --ink-run { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@property --ink-run-2 { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@keyframes ink-run { from { --ink-run: 0%; } to { --ink-run: 100%; } }
+@keyframes ink-run-2 { from { --ink-run-2: 0%; } to { --ink-run-2: 100%; } }

@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import CompanyIndex from './CompanyIndex.vue'
 import PublicData from './PublicData.vue'
 import { markets } from './markets.js'
 
@@ -25,15 +26,6 @@ function matches(company) {
         </button>
       </div>
     </div>
-    <p role="status">{{ markets[market] }} {{ data.companies.filter(matches).length }}개 기업</p>
-    <div class="directory">
-      <div><span>기업명</span><span>종목코드</span><span>시장</span></div>
-      <RouterLink v-for="company in data.companies.filter(matches)" :key="company.stockCode" :to="'/companies/' + company.stockCode">
-        <span>{{ company.name }}</span>
-        <span class="number">{{ company.stockCode }}</span>
-        <span>{{ markets[company.market] }}</span>
-      </RouterLink>
-      <p v-if="!data.companies.some(matches)">검색 결과가 없습니다</p>
-    </div>
+    <CompanyIndex :companies="data.companies.filter(matches)" :scope="markets[market]" />
   </PublicData>
 </template>

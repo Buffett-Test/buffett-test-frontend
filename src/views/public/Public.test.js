@@ -56,7 +56,8 @@ it('소개에서 두 화면으로 이동할 수 있다', async () => {
   for (const [path, label] of [['/market','시장 흐름 보기'],['/companies','기업 목록 보기']]) {
     expect(page.findAll('[href="'+path+'"]').some(link => link.text().includes(label))).toBe(true)
   }
-  expect(fetch).not.toHaveBeenCalled()
+  // 둘러보기·지표 한 줄은 공개 API만 부른다(사용자 결정 2026-12-16, 설계 §3)
+  expect(fetch.mock.calls.every(([url]) => url.startsWith('/api/data/v1/public/'))).toBe(true)
 })
 
 it('관측 시점이 한 개뿐이면 추이를 만들지 않고 발표 전 지표와 최근 수집 시각을 구별한다', async () => {
@@ -72,7 +73,7 @@ it('관측 시점이 한 개뿐이면 추이를 만들지 않고 발표 전 지�
 })
 
 it.each([
-  ['/', '버핏 테스트', true], ['/market', '시장 흐름', true], ['/companies', '기업', true],
+  ['/', '버핏 테스트', false], ['/market', '시장 흐름', true], ['/companies', '기업', true],
 ])('%s 제목 %s: 제호형(원래 제목 글꼴 SemiBold)은 소개·시장 흐름·기업(사용자 결정 2026-12-16)', async (path, title, masthead) => {
   await visit(path, path === '/market' ? publicResponse('macro')[1] : publicResponse('companies')[1])
   expect(page.get('h1').text()).toBe(title)
@@ -196,9 +197,102 @@ it('기업별 재무와 원문을 표시하고 결측 지배순이익을 대체�
     basis:{consolidation:'SEPARATE'},coreFinancials:{rows:[{period:'2026Q3',periodType:'CUMULATIVE',revenue:52340000000,netIncome:550000000,netIncomeControlling:null}]},
     sources:[{reportType:'Q3',periodEnd:'2026-09-30',publishedAt:'2026-11-16',url:'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=1'}]})
   expect(fetch.mock.calls[0][0]).toBe('/api/data/v1/public/companies/005930')
-  for (const value of ['별도 기준','2026-12-12 기준','2026년 1~3분기 누계','523.4억원','순이익(지배)','설비투자','3분기보고서','2026-11-16']) expect(page.text()).toContain(value)
+  for (const value of ['별도 기준','2026-12-12 기준','2026년 1~3분기 누계','523.4억원','순이익(지배)','3분기보고서','2026-11-16']) expect(page.text()).toContain(value)
   expect(page.text()).not.toContain('5.5억원')
   expect(page.get('[href^="https://dart.fss.or.kr/"]').attributes('rel')).toContain('noreferrer')
+})
+
+it('기업 상세 탭은 선택한 재무 항목만 그래프와 표로 표시한다', async () => {
+  const [, data] = publicResponse('companies/005930')
+  await visit('/companies/005930', data)
+
+  const groups = [
+    ['손익', ['매출', '영업이익', '순이익(지배)']],
+    ['재무상태', ['자산', '부채', '자본']],
+    ['현금흐름', ['영업현금흐름', '투자현금흐름', '재무현금흐름', '설비투자']],
+  ]
+  for (const [index, [label, fields]] of groups.entries()) {
+    const tab = page.findAll('[role=tab]')[index]
+    expect(tab.text()).toBe(label)
+    if (index) await tab.trigger('click')
+    expect(tab.attributes('aria-selected')).toBe('true')
+    const panel = page.get('[id="' + tab.attributes('aria-controls') + '"]')
+    const chart = panel.get('[role=img]')
+    const legend = panel.get('[aria-label="그래프 범례"]')
+    expect(legend.findAll('[role=img]').map(mark => mark.attributes('aria-label')))
+      .toEqual(['점과 실선', '채운 막대', '빗금 막대', '테두리 막대'].slice(0, fields.length))
+    expect(chart.attributes('aria-label')).toContain(label)
+    expect(chart.findAll('[data-part=period]').map(period => period.text()))
+      .toEqual(['2024연간', '2025연간', index === 1 ? '20263분기 말' : '20263분기'])
+    expect(chart.findAll('[data-part=point]')).toHaveLength(3)
+    expect(panel.text()).toContain('2026년 1~3분기 누계')
+    expect(chart.text()).not.toMatch(/\de[+-]\d/)
+    expect(panel.get('[aria-label="' + label + ' 표"]').findAll('[scope=row]').map(row => row.text())).toEqual(fields)
+    expect(page.findAll('[role=img][aria-label*="그래프"]')).toHaveLength(1)
+    expect(page.findAll('[role=tab]').filter(item => item.attributes('tabindex') === '0')).toHaveLength(1)
+  }
+  await page.get('[role=tab][aria-selected=true]').trigger('keydown', { key: 'ArrowRight' })
+  expect(page.get('[role=tab][aria-selected=true]').text()).toBe('손익')
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('기준일의 연도로 연간과 분기를 나누고 누계는 축 범위에서 제외한다', async () => {
+  const [, data] = publicResponse('companies/005930')
+  data.baseDate = '20250930'
+  data.coreFinancials.rows = [
+    { period: '2025Q2', periodType: 'CUMULATIVE', revenue: 9e12 },
+    { period: '2025Q2', periodType: 'QUARTER', revenue: 3e8 },
+    { period: '2024Q2', periodType: 'QUARTER', revenue: 9e12 },
+    { period: 'FY2025', periodType: 'FY', revenue: 9e12 },
+    { period: 'FY2024', periodType: 'FY', revenue: 4e8 },
+    { period: '2025Q1', periodType: 'CUMULATIVE', revenue: 2e8 },
+  ]
+  await visit('/companies/005930', data)
+  const chart = page.get('[role=img]')
+  expect(chart.findAll('[data-part=period]').map(period => period.text()))
+    .toEqual(['2024연간', '20251분기', '20252분기'])
+  expect(chart.text()).toContain('억원')
+  expect(page.get('[aria-label="손익 표"]').text()).toContain('9.0조원')
+})
+
+it('재무표는 기준 연도만 분기를 보이고 지난 연도는 사업연도만 보인다', async () => {
+  const [, data] = publicResponse('companies/005930')
+  data.baseDate = '20261212'
+  data.coreFinancials.rows = [
+    { period: '2026Q3', periodType: 'CUMULATIVE', revenue: 3e12 },
+    { period: '2026Q3', periodType: 'QUARTER', revenue: 1e12 },
+    { period: '2025Q3', periodType: 'CUMULATIVE', revenue: 2e12 },
+    { period: '2025Q2', periodType: 'QUARTER', revenue: 5e11 },
+    { period: 'FY2025', periodType: 'FY', revenue: 4e12 },
+    { period: 'FY2024', periodType: 'FY', revenue: 3.5e12 },
+  ]
+  await visit('/companies/005930', data)
+  const heads = page.get('[aria-label="손익 표"]').findAll('thead th').map(th => th.text())
+  expect(heads).toEqual(['항목', '2026년 1~3분기 누계', '2026년 3분기 단독', '2025년 사업연도', '2024년 사업연도'])
+  expect(page.get('[aria-label="손익 표"]').text()).not.toContain('2.0조원')
+})
+
+it('기업 상세는 핵심 재무 다음에 비율·주주환원·감사·지배구조를 두고 출처로 끝낸다', async () => {
+  await visit('/companies/005930', publicResponse('companies/005930')[1])
+  expect(page.findAll('main h2').map(h => h.text())).toEqual(
+    ['핵심 재무', '재무 비율', '주주환원·자금조달', '감사의견', '최대주주', '출처 · 금융감독원 전자공시(OpenDART)'])
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('그래프는 음수·0을 표시하고 결측은 건너뛴다', async () => {
+  const [, data] = publicResponse('companies/005930')
+  data.coreFinancials.rows = [{ period: 'FY2025', periodType: 'FY',
+    cfo: -200000000, cfi: -100000000, cff: 0, capex: null }]
+  await visit('/companies/005930', data)
+  await page.findAll('[role=tab]')[2].trigger('click')
+
+  const chart = page.get('[role=img]')
+  expect(chart.findAll('[data-part=point]')).toHaveLength(1)
+  expect(chart.findAll('[data-part=bar]')).toHaveLength(1)
+  expect(chart.findAll('[data-part=zero-bar]')).toHaveLength(1)
+  expect(chart.html()).not.toMatch(/NaN|Infinity/)
+  expect(page.get('[aria-label="현금흐름 표"]').text()).toContain('-2.0억원')
+  expect(page.get('[aria-label="현금흐름 표"]').text()).toContain('0.0억원')
 })
 
 it.each([[404,'목록에 없는 종목입니다'],[409,'아직 수집하지 않은 기업입니다']])('기업 %i',async (status,message)=>{
@@ -219,6 +313,16 @@ it('긴 목록에서 기업을 열면 상세를 위에서부터 보여 준다', 
   await page.get('[href="/companies/005930"]').trigger('click')
   await flushPromises()
   expect(scroll).toHaveBeenCalledWith(0, 0)
+})
+
+it('제목 그림은 시장 흐름만 다르고 기업 목록과 모든 기업 상세는 같다', async () => {
+  const art = []
+  for (const path of ['macro', 'companies', 'companies/005930', 'companies/105560']) {
+    await visit(path === 'macro' ? '/market' : '/' + path, publicResponse(path)[1])
+    art.push(page.get('h1').attributes('data-art'))
+    page.unmount()
+  }
+  expect(art).toEqual(['market', 'company', 'company', 'company'])
 })
 
 it('잘못된 기업 경로는 API로 전달하지 않는다', async () => {

@@ -38,7 +38,7 @@ onUnmounted(() => controller.abort())
 <template>
   <main :data-state="state">
     <RouterLink v-if="detail" to="/companies">← 기업 목록</RouterLink>
-    <h1 v-if="title || data" :class="{ masthead: !!title }">{{ title || data.name }}</h1>
+    <h1 v-if="title || data" :class="{ masthead: !!title }" :data-art="market ? 'market' : 'company'">{{ title || data.name }}</h1>
     <slot v-if="state === 'ready'" :data="data" />
     <div v-else-if="state === 'loading'" role="status" aria-label="불러오는 중" :class="{ figures: market }">
       <div v-for="i in 5" :key="i" class="skeleton" aria-hidden="true"></div>
