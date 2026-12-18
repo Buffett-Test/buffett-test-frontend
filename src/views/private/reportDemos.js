@@ -69,5 +69,11 @@ export function reportDemos(example) {
     // 셋째는 구성종목 중 가장 긴 이름이라 후보 머리 44px 한 줄도 넘는다(두 줄 균형, 사용자 결정 2026-12-16)
     'demo-3': report([structuredClone(first), retag(first, '207940', '삼성바이오로직스'), retag(first, '079550', 'LIG디펜스앤에어로스페이스')]),
     'demo-long': report([long]),
+    // 모든 표시 요소를 한 화면에: 후보 3개, 상대 차트·비교 막대, 섹터 없음, 긴 근거·빈 판단·링크 없는 출처
+    'demo-full': report([
+      chartCandidate(structuredClone(first), '반도체 장비·소재'),
+      chartCandidate(retag(long, '000660', 'SK하이닉스'), '반도체'),
+      chartCandidate(retag(first, '0009K0', '합성기업'), null),
+    ]),
   }
 }

@@ -68,6 +68,54 @@ describe('그날의 지표판', () => {
     expect(change('기준금리').text().replace(/\s+/g, ' ')).toBe('0.25%p 하락 2026-11부터')
   })
 
+  it('그래프 선·막대 색은 오른쪽 위 변화량의 상승·하락을 따르고, 비교가 없으면 기본 잉크다 (사용자 결정 2026-12-18)', async () => {
+    await open()
+    const tone = name => chart(name).attributes('data-direction')
+    expect(tone('기준금리')).toBe('down')
+    expect(tone('원/달러 환율')).toBe('up')
+    await board().setValue('0') // 그날 전 관측이 없어 변화량 줄이 없다
+    expect(tone('기준금리')).toBeUndefined()
+    await board().setValue('4')
+    // 그래프에서 시점을 고르면(클릭·훑기) 다섯 그래프 색이 그 시점의 변화량을 따른다. 큰 값·변화량 글자는 지면 날짜 그대로
+    const usd = chart('원/달러 환율')
+    usd.element.getBoundingClientRect = () => ({ left: 0, width: 300 })
+    await usd.trigger('pointerdown', { clientX: 0, pointerType: 'mouse' }) // 2026-09-01: 앞선 관측이 없다
+    expect(tone('기준금리')).toBeUndefined()
+    expect(tone('원/달러 환율')).toBeUndefined()
+    expect(section('기준금리').get('[data-part=change]').attributes('data-direction')).toBe('down')
+    await usd.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(tone('기준금리')).toBe('down')
+    const css = readFileSync('src/views/public/MacroTrend.vue', 'utf8')
+    expect(css).toMatch(/\[data-direction=["']?up["']?\][^{]*\{[^}]*var\(--rise\)/)
+    expect(css).toMatch(/\[data-direction=["']?down["']?\][^{]*\{[^}]*var\(--fall\)/)
+  })
+
+  it('막대 그래프는 고른 시점(없으면 지면 날짜)의 막대 하나만 그 시점 변화량 색이다 (사용자 결정 2026-12-18)', async () => {
+    series.push({ key: 'CPI', name: '소비자물가 상승률', unit: 'RATIO', fetchedAt: '2026-11-21T06:00:00+09:00',
+      points: [{ period: '2026-09', value: 0.021 }, { period: '2026-10', value: 0.024 }, { period: '2026-11', value: 0.019 }] })
+    try {
+      await open()
+      const cpi = () => chart('소비자물가 상승률')
+      const marked = () => cpi().findAll('rect').map(r => r.attributes('data-current') !== undefined)
+      expect(cpi().attributes('data-direction')).toBe('down')
+      expect(marked()).toEqual([false, false, true])
+      await board().setValue('2') // 2026-10-15 지면: 10월 관측까지, 전월 대비 상승
+      expect(cpi().attributes('data-direction')).toBe('up')
+      expect(marked()).toEqual([false, true, false])
+      await board().setValue('4')
+      await cpi().trigger('keydown', { key: 'ArrowLeft' }) // 10월 막대를 고른다: 전월 대비 상승
+      expect(cpi().attributes('data-direction')).toBe('up')
+      expect(marked()).toEqual([false, true, false])
+      await cpi().trigger('blur') // 고른 시점을 놓으면 지면 날짜로
+      expect(cpi().attributes('data-direction')).toBe('down')
+      expect(marked()).toEqual([false, false, true])
+      const css = readFileSync('src/views/public/MacroTrend.vue', 'utf8')
+      expect(css).toMatch(/\[data-direction=["']?up["']?\][^{]*\[data-current\][^{]*\{[^}]*var\(--rise\)/)
+    } finally {
+      series.pop()
+    }
+  })
+
   it('큰 값은 활자 굴리기 면과 화면 읽기용 실제 값으로 나뉜다', async () => {
     await open()
     const strong = section('기준금리').get('strong')

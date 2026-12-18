@@ -284,7 +284,62 @@ body:has(.appendix) { margin: 0; }
     padding-block: var(--sp-5) var(--sp-4);
     border-bottom: var(--rule-strong);
   }
-  & .showcase > h2 { margin: 0 0 var(--sp-4); font: var(--fs-body)/var(--lh-body) var(--font-title); letter-spacing: var(--ls-body); }
+  & .company-names {
+    position: relative;
+    /* 머리글 괘선과 같은 본문 폭에서 이름과 양쪽 버튼을 맞춘다. */
+    container-type: inline-size;
+    margin-bottom: var(--sp-4);
+  }
+  & .name-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: var(--min-target);
+    overflow: clip;
+    mask-image: linear-gradient(to right, transparent, var(--ink) 13% 87%, transparent);
+  }
+  & .name-slot {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-self: center;
+    width: 50%;
+    min-width: 0;
+    text-align: center;
+    --name-size: var(--fs-company);
+    font: var(--fw-company) var(--name-size)/var(--lh-company) var(--font-company);
+    letter-spacing: var(--ls-company);
+    white-space: nowrap;
+    transform: translateX(calc(var(--step) * 100%));
+    transition: transform var(--turn) var(--curve), opacity var(--turn) var(--curve);
+  }
+  & .name-slot > * {
+    justify-self: center;
+    width: max-content;
+    display: block;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    /* 활자 비율과 긴 이름의 한 줄 맞춤을 함께 적용한다. */
+    transform: scale(var(--company-scale-x), var(--company-scale-y))
+      scaleX(min(1, tan(atan2(50cqw, calc(var(--chars) * var(--name-size))))));
+  }
+  @media (min-width: 720px) {
+    & .name-slot { --name-size: var(--fs-company-wide); line-height: var(--lh-company-wide); }
+  }
+  & .name-slot[aria-hidden] { opacity: var(--name-fade); }
+  & [data-dragging] .name-slot { transition: none; }
+  & .company-names button {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 25%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    outline-offset: calc(-1 * var(--sp-1));
+  }
+  & .company-names button:last-child { left: auto; right: 0; }
   /* 배경 그림: 본문 칸을 넘어 화면 가로 전체(#app 폭 = 스크롤바 뺀 화면 폭, cqw). 카드 차례마다 겹쳐 바뀐다 */
   & .backdrop {
     position: absolute;
@@ -357,20 +412,14 @@ body:has(.appendix) { margin: 0; }
   & .cover[data-tone=ink] { background: var(--ink); color: var(--paper); border-color: var(--ink); outline-color: var(--paper); }
   & .cover[data-tone=ink] :is(.number, dt, .cover-period, .cover-foot) { color: var(--paper); }
   & .cover.skeleton { margin: 0; }
-  & .cover-name {
-    margin-block: var(--sp-3) var(--sp-1);
-    font: var(--fw-heading) var(--fs-lead)/var(--lh-lead) var(--font-heading);
-    letter-spacing: var(--ls-lead);
-    text-wrap: balance;
-    word-break: normal;
-  }
+  & .cover-mark { margin-bottom: calc(var(--sp-3) + var(--sp-4)); }
   & .cover-period, & .cover-foot { font: var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
   & .cover dl { margin: 0 0 auto; border-top: var(--rule); }
   & .cover dl div {
     display: flex;
     justify-content: space-between;
     gap: var(--sp-2);
-    padding-block: var(--sp-1);
+    padding-block: var(--sp-2);
     border-bottom: var(--rule-dot);
   }
   & .cover dt { font: var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
@@ -401,6 +450,20 @@ body:has(.appendix) { margin: 0; }
     border-top: var(--rule);
   }
   & .cover:hover .cover-go { text-decoration: underline; }
+  @media (width < 720px) {
+    & .slide { width: calc(min(80%, var(--cover-max)) * var(--cover-mobile-scale)); }
+    & .cover {
+      --cover-gap: calc(var(--sp-2) * var(--cover-mobile-scale));
+      padding: calc(var(--sp-4) * var(--cover-mobile-scale));
+      outline-offset: calc(-1 * var(--cover-gap));
+      gap: var(--cover-gap);
+    }
+    & .cover :is(.number, .cover-period, .cover-foot, .cover-go, dt) {
+      font-size: var(--fs-cover-mobile);
+    }
+    & .cover-mark { margin-bottom: calc((var(--sp-3) + var(--sp-4)) * var(--cover-mobile-scale)); }
+    & .cover dl div { gap: var(--cover-gap); padding-block: var(--cover-gap); }
+  }
   & .controls {
     display: flex;
     align-items: center;
@@ -484,7 +547,7 @@ body:has(.appendix) { margin: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & :is(.slide, .cover, .backdrop > *) { transition: none; }
+    & :is(.slide, .cover, .name-slot, .backdrop > *) { transition: none; }
     & :is([aria-current], .headline) .roll::before { transition: none; }
     & .controls .progress span { animation: none; }
   }
@@ -493,7 +556,6 @@ body:has(.appendix) { margin: 0; }
     /* 시장 흐름 2열 규칙(section:nth-child)이 홈 구역에 닿지 않게 */
     & main.home > section { border-left: 0; padding-left: 0; }
     & .pulse dl { grid-template-columns: repeat(5, 1fr); }
-    & .cover-name { font-size: var(--fs-head); line-height: var(--lh-head); letter-spacing: var(--ls-head); }
     & input { flex-basis: 50%; }
     & .figures { grid-template-columns: repeat(2,1fr); }
     & .figures section:nth-child(odd):not(:last-child) { padding-right: var(--sp-4); }

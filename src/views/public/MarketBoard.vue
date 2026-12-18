@@ -33,6 +33,16 @@ const indicators = computed(() => order.map(key => {
   return { ...item, at, change: macroChangeAsOf(item, date.value) }
 }).filter(Boolean))
 
+// 그래프 색(사용자 결정 2026-12-18): 그래프에서 고른 시점(클릭·훑기)이 있으면 그 시점의 변화량, 없으면 지면 날짜의 변화량.
+// 큰 값·변화량 글자는 지면 날짜만 따른다(12-17)
+function tone(item) {
+  if (!hover.value) return { direction: item.change?.direction, current: item.at.period }
+  return {
+    direction: macroChangeAsOf(item, hover.value)?.direction,
+    current: item.points[asOf(item.points, hover.value)]?.period ?? null,
+  }
+}
+
 function latestTime() {
   return dateTime(props.series.map(item => item.fetchedAt).sort().at(-1))
 }
@@ -68,7 +78,8 @@ function latestTime() {
       <h2>{{ item.name }}</h2>
       <template v-if="item.at">
         <span class="number">{{ publicPeriod(item.at.period) }}</span>
-        <MacroTrend :item="item" :date="hover ?? date" @inspect="hover = $event" />
+        <MacroTrend :item="item" :date="hover ?? date" v-bind="tone(item)"
+          @inspect="hover = $event" />
       </template>
       <p v-else>아직 발표된 값이 없습니다</p>
     </section>

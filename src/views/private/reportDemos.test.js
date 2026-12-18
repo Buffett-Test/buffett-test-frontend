@@ -43,6 +43,16 @@ describe('합성 리포트 변형 (개선계획 M2)', () => {
     expect(full.metrics.find(m => m.name === 'ROE').comparison.market.value).toBe(8.2)
   })
 
+  it('demo-full은 후보 3개 모두 상대 차트와 비교 막대를 갖고, 섹터 생략 사례와 긴 근거를 함께 담는다', () => {
+    const { candidates } = demos['demo-full']
+    expect(candidates).toHaveLength(3)
+    expect(new Set(candidates.map(c => c.companyId)).size).toBe(3)
+    expect(candidates.every(c => c.relativeChart?.points.length === 53)).toBe(true)
+    expect(candidates.every(c => c.metrics.some(m => m.comparison))).toBe(true)
+    expect(candidates.some(c => c.relativeChart.sector === null)).toBe(true)
+    expect(candidates.some(c => c.evidence.length > example.candidates[0].evidence.length)).toBe(true)
+  })
+
   it('demo는 원본 그대로이고, 변형을 만들어도 원본은 바뀌지 않는다', () => {
     expect(demos.demo).toEqual(read())
     expect(example).toEqual(read())

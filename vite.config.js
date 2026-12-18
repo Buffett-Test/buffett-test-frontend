@@ -20,7 +20,7 @@ const previewReport = {
         res.statusCode = 500
         return res.end('{}')
       }
-      if (!/^demo(-2|-3|-long|-chart)?$/.test(token)) {
+      if (!/^demo(-2|-3|-long|-chart|-full)?$/.test(token)) {
         res.statusCode = 404
         return res.end('{"error":"REPORT_NOT_FOUND"}')
       }

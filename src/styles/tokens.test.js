@@ -7,6 +7,31 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
 const tokens = Object.fromEntries([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]))
 
+it('소개 기업 카드의 모바일 크기는 기본의 80%로 제한한다', () => {
+  expect(tokens['--cover-mobile-scale']).toBe('0.8')
+  expect(tokens['--fs-cover-mobile']).toBe('13px')
+  expect(tokens['--cover-max']).toBe('300px')
+})
+
+it('소개 기업명에만 Regular 서브셋을 쓰고 첫 로딩에서 기다리지 않는다', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const home = read('../views/public/public.css')
+  expect(tokens['--font-company']).toMatch(/InstrumentSerif.*LedgerHan.*MaruBuri/)
+  expect(tokens['--fw-company']).toBe('400')
+  expect(tokens['--fs-company']).toBe('36px')
+  expect(tokens['--fs-company-wide']).toBe('64px')
+  expect(tokens['--company-scale-x']).toBe('0.95')
+  expect(tokens['--company-scale-y']).toBe('1.15')
+  expect(home.match(/\.name-slot\s*\{([^}]+)/)?.[1]).toMatch(/var\(--fw-company\).*var\(--font-company\)/)
+  const face = css.match(/@font-face\s*\{\s*font-family: LedgerHan;([^}]+)/)?.[1]
+  expect(face).toContain('font-display: swap')
+  expect(face).toContain('font-weight: 400')
+  const url = face.match(/url\('([^']+)'\)/)[1]
+  expect(readFileSync(new URL('../../public' + url, import.meta.url)).length).toBeLessThan(150000)
+  expect(read('../../index.html')).not.toContain(url)
+  expect(read('../main.js')).not.toContain('--font-company')
+})
+
 function luminance(hex) {
   const [r, g, b] = hex.match(/\w\w/g).map(h => {
     const c = parseInt(h, 16) / 255
@@ -115,7 +140,7 @@ describe.skipIf(!filled)('디자인 토큰 (tokens.css 작성 후 활성)', () =
     expect(tokens['--art-title-opacity']).toBeTruthy()
   })
 
-  it('일반 글자 16px, 당시 지표의 비교·기간·범위·계산식만 14px, 누름 44px', () => {
+  it('일반 글자 16px, 당시 지표의 비교·기간·범위·계산식 14px, 누름 44px', () => {
     expect(tokens['--fs-metric-note']).toBe('14px')
     expect(tokens['--fs-meta']).toBe('16px')
     expect(tokens['--min-text']).toBe('16px')
