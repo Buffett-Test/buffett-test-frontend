@@ -11,7 +11,7 @@ function retag(candidate, companyId, name) {
   return { ...copy, companyId, name }
 }
 
-// 설계 §4-1과 #32의 제안 형식. 공개 mock과 분리하고 실제 응답에는 합치지 않는다.
+// 설계 §4-1·4-2 형식(결정 41절). 공개 mock과 분리하고 실제 응답에는 합치지 않는다.
 function chartCandidate(candidate, sector) {
   // 주마다 다른 합성 변동을 더해 기준선 교차와 두 선이 겹치는 구간을 확인한다.
   const changes = [0, 8, -5, 11, -3, -13, 4, 6, -8, 13, -4, 2, -9, 4, -6, 1, 5]
@@ -27,13 +27,14 @@ function chartCandidate(candidate, sector) {
     from: points[0].date, to: points.at(-1).date, points,
   }
   // B03의 ROE는 이미 백분율이다. 공개 거시 지표의 소수 비율과 단위가 다르다.
-  const means = { PER: [15.3, 13.4], PBR: [0.96, 1.3], ROE: [8.2, 10.7] }
+  // 설계 4-2(결정 41절): 중앙값, 시장 이름표는 화면에 그대로 쓰는 한글 이름
+  const medians = { PER: [15.3, 13.4], PBR: [0.96, 1.3], ROE: [8.2, 10.7] }
   for (const metric of candidate.metrics) {
-    if (metric.valueType === 'NOT_AVAILABLE' || !means[metric.name]) continue
-    const [marketValue, sectorValue] = means[metric.name]
+    if (metric.valueType === 'NOT_AVAILABLE' || !medians[metric.name]) continue
+    const [marketValue, sectorValue] = medians[metric.name]
     metric.comparison = {
-      statistic: 'MEAN',
-      market: { label: 'KOSPI', value: marketValue, count: 158 },
+      statistic: 'MEDIAN',
+      market: { label: '코스피', value: marketValue, count: 158 },
       sector: sector ? { label: sector, value: sectorValue, count: 12 } : null,
     }
   }

@@ -89,25 +89,32 @@ describe('시장 대비 움직임 (A05 §4-1)', () => {
 
 describe('지표별 비교 막대', () => {
   const comparison = {
-    statistic: 'MEAN', market: { value: 15.3, count: 158 }, sector: { value: 13.4, count: 12 },
+    statistic: 'MEDIAN', market: { label: '코스피', value: 15.3, count: 158 }, sector: { label: '반도체', value: 13.4, count: 12 },
   }
   const render = (changes = {}, tab = 'metrics') => mount(CandidateDetail, {
     props: { candidate: { ...candidate, metrics: [{ ...candidate.metrics[0], comparison, ...changes }] }, tab },
   })
   const group = '[role=group][aria-label="PER 비교"]'
 
-  it('기업과 두 평균을 이름·같은 단위로 읽을 수 있고 근거 탭에는 표시하지 않는다', () => {
+  it('기업과 두 중앙값을 시장·섹터 이름과 같은 단위로 읽을 수 있고 근거 탭에는 표시하지 않는다 (결정 41절)', () => {
     const part = render().get(group)
-    expect(part.text()).toMatch(/해당 기업\s*12.0배\s*시장 평균\s*15.3배\s*섹터 평균\s*13.4배/)
+    expect(part.text()).toMatch(/해당 기업\s*12.0배\s*코스피 중앙값\s*15.3배\s*반도체 중앙값\s*13.4배/)
+    expect(part.text()).not.toContain('평균')
     expect(render({}, 'evidence').find(group).exists()).toBe(false)
     expect(render({ comparison: null }).find(group).exists()).toBe(false)
     expect(render({ valueType: 'NOT_AVAILABLE' }).find(group).exists()).toBe(false)
   })
 
-  it.each([null, { value: 11, count: 4 }])('섹터 없음 또는 표본 부족 시 두 줄만 보인다', sector => {
+  it.each([null, { label: '반도체', value: 11, count: 4 }, { label: '기타', value: 11, count: 9 }])('섹터 없음·표본 부족·기타면 두 줄만 보인다', sector => {
     const part = render({ comparison: { ...comparison, sector } }).get(group)
-    expect(part.text()).toContain('시장 평균')
-    expect(part.text()).not.toContain('섹터 평균')
+    expect(part.text()).toContain('코스피 중앙값')
+    expect(part.text()).not.toMatch(/반도체|기타/)
+  })
+
+  it('이름표가 없으면 시장·섹터 중앙값으로 쓰고, 중앙값이 아닌 통계는 표시하지 않는다', () => {
+    const unnamed = { ...comparison, market: { value: 15.3, count: 158 }, sector: { value: 13.4, count: 12 } }
+    expect(render({ comparison: unnamed }).get(group).text()).toMatch(/시장 중앙값\s*15.3배\s*섹터 중앙값\s*13.4배/)
+    expect(render({ comparison: { ...comparison, statistic: 'MEAN' } }).find(group).exists()).toBe(false)
   })
 
   it('음수는 글자로만, 0은 결측과 구분해 표시한다', () => {
