@@ -11,10 +11,12 @@ import RollNumber from './RollNumber.vue'
 
 const DECK = 8
 const FIRST = 3
+const tones = ['paper-2', 'ink', 'paper']
 const emit = defineEmits(['settle'])
 
 const state = ref('loading')
 const slides = ref([])
+const waiting = []
 const index = ref(0)
 const playing = ref(true)
 const hovered = ref(false)
@@ -27,18 +29,33 @@ let reduced = false
 let hover = false
 
 const total = computed(() => slides.value.length)
+// 쉬는 조건(마우스·포커스)은 카드 무대에만 둔다. 조작 줄까지 넣으면 재생 단추를 누른 마우스와 포커스가
+// 그대로 쉬게 만들어, 바깥을 한 번 더 눌러야 넘김이 다시 시작된다
 const running = computed(() => playing.value && !hovered.value && !focused.value && total.value > 1)
+
+// 첫 화면에서 왼쪽에 보인 세 번째 기업은 항상 맨 끝에 둔다.
+// 마지막 두 카드 사이가 보이는 동안은 응답만 모아 두고 그 자리가 가려지면 끼운다.
+function insertWaiting() {
+  if (!waiting.length || index.value >= total.value - 2) return
+  slides.value.splice(total.value - 1, 0, ...waiting)
+  waiting.length = 0
+}
 
 // 다시 시도하면 앞선 요청은 중단되고, 그 결과는 새 목록에 섞이지 않는다
 async function fill(count) {
   const { signal } = controller
   const pending = queue
-  while (!signal.aborted && slides.value.length < count && pending.length) {
+  while (!signal.aborted && slides.value.length + waiting.length < count && pending.length) {
     const company = pending.shift()
     try {
       const { status, body } = await getPublic('companies/' + company.stockCode, signal)
       if (signal.aborted || status !== 200 || !Array.isArray(body?.coreFinancials?.rows)) continue
-      slides.value.push({ company, facts: coverFacts(body), tone: ['paper-2', 'ink', 'paper'][slides.value.length % 3] })
+      const slide = { company, facts: coverFacts(body) }
+      if (slides.value.length < FIRST) slides.value.push(slide)
+      else {
+        waiting.push(slide)
+        insertWaiting()
+      }
     } catch (error) {
       if (signal.aborted) throw error
     }
@@ -50,6 +67,7 @@ async function load() {
   controller = new AbortController()
   state.value = 'loading'
   slides.value = []
+  waiting.length = 0
   index.value = 0
   seen.value = new Set([1])
   try {
@@ -66,9 +84,15 @@ async function load() {
   emit('settle', state.value)
 }
 
+// 순환 경계에서도 같은 이름이 옆 칸으로 이동하도록 누적 위치를 키로 쓴다.
+const position = ref(0)
+const nameAt = step => slides.value[(index.value + step + total.value) % total.value].company.name
+
 function go(next) {
   if (!total.value) return
+  position.value += next - index.value
   index.value = (next + total.value) % total.value
+  insertWaiting()
 }
 
 // 현재에서 가장 가까운 쪽으로 센 거리(양 끝은 이어진다)
@@ -143,6 +167,7 @@ function cancel() {
   pull.value = 0
 }
 function leave() {
+  hovered.value = false
   lean.value = null
   cancel()
 }
@@ -182,16 +207,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="showcase" aria-roledescription="carousel" aria-label="수집된 기업 둘러보기"
+  <section class="showcase" aria-roledescription="carousel" aria-label="기업 카드"
     :data-running="running || undefined"
-    @keydown="keydown" @pointerenter="hovered = true" @pointerleave="hovered = false"
-    @focusin="focused = true" @focusout="focusout">
+    @keydown="keydown">
     <!-- 화면 가로 전체 배경. 그림은 카드 차례에 붙고 기업에는 붙지 않는다(그림_배치_계획 1-3 취지) -->
     <div v-if="steps.length" data-part="backdrop" class="backdrop" aria-hidden="true">
       <div v-for="step in steps" :key="step" :data-step="step" :data-active="step === index + 1 || undefined"
         :style="{ backgroundImage: `url(${BACKDROPS[step - 1]})` }"></div>
     </div>
-    <h2>수집된 기업 둘러보기</h2>
 
     <div v-if="state === 'loading'" class="stage" role="status" aria-label="불러오는 중">
       <div class="slide" aria-hidden="true"><div class="cover skeleton"></div></div>
@@ -203,20 +226,35 @@ onUnmounted(() => {
     <p v-else-if="state === 'empty'" role="status">아직 수집한 기업이 없습니다</p>
 
     <template v-else>
+      <!-- 카드의 원근과 포인터 기울기 밖에서 수평으로만 이동한다. -->
+      <div class="company-names" :data-dragging="pull !== 0 || undefined">
+        <div class="name-strip">
+          <div v-for="step in total > 1 ? [-2, -1, 0, 1, 2] : [0]" :key="position + step"
+            class="name-slot" :aria-hidden="step ? 'true' : undefined"
+            :style="{ '--step': step + pull, '--chars': nameAt(step).length }">
+            <h2 v-if="!step">{{ nameAt(step) }}</h2>
+            <span v-else>{{ nameAt(step) }}</span>
+          </div>
+        </div>
+        <template v-if="total > 1">
+          <button :aria-label="'이전 기업: ' + nameAt(-1)" @click="go(index - 1)"></button>
+          <button :aria-label="'다음 기업: ' + nameAt(1)" @click="go(index + 1)"></button>
+        </template>
+      </div>
       <!-- 카드는 한 장만 보인다. 나머지는 원근 자리에 투명하게 두어 넘길 때 돌아 나가고 들어온다 -->
       <div data-part="stage" class="stage" :data-dragging="pull !== 0 || undefined"
-        @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" @lostpointercapture="cancel" @pointerleave="leave">
+        @pointerenter="hovered = true" @pointerleave="leave" @focusin="focused = true" @focusout="focusout"
+        @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" @lostpointercapture="cancel">
         <div v-for="(slide, i) in slides" :key="slide.company.stockCode" class="slide"
           aria-roledescription="slide" :aria-label="`${i + 1} / ${total}`"
           :aria-current="i === index ? 'true' : undefined" :aria-hidden="i === index ? undefined : 'true'"
           :data-depth="Math.min(Math.abs(offset(i)), 2)"
           :style="{ '--offset': offset(i), '--depth': Math.abs(offset(i)), '--pull': i === index ? pull : 0, zIndex: 10 - Math.abs(offset(i)) }">
-          <RouterLink data-part="card" class="cover" :data-tone="slide.tone"
+          <RouterLink data-part="card" class="cover" :data-tone="tones[i % tones.length]" :aria-label="slide.company.name + ' 기업 자료 보기'"
             :to="'/companies/' + slide.company.stockCode" :tabindex="i === index ? undefined : -1" draggable="false"
             :style="i === index && lean ? { '--lean-x': lean.x, '--lean-y': lean.y } : undefined"
             @click.capture="press">
             <span class="number cover-mark">{{ markets[slide.company.market] }} · {{ slide.company.stockCode }}</span>
-            <span class="cover-name">{{ slide.company.name }}</span>
             <span class="cover-period">{{ slide.facts.period }} · {{ slide.facts.basis }}</span>
             <dl>
               <div v-for="figure in slide.facts.figures" :key="figure.label">

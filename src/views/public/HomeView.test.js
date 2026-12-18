@@ -45,9 +45,10 @@ describe('공개 홈 기업 둘러보기', () => {
     serve()
     await open()
     expect(page.get('main').attributes('data-state')).toBe('ready')
-    expect(carousel().attributes('aria-label')).toBe('수집된 기업 둘러보기')
+    expect(carousel().attributes('aria-label')).toBe('기업 카드')
     const cover = current()
-    expect(cover.text()).toContain('가온전자')
+    expect(cover.text()).not.toContain('가온전자')
+    expect(cover.get('[data-part=card]').attributes('aria-label')).toContain('가온전자')
     expect(cover.text()).toContain('005930')
     expect(cover.text()).toContain('코스피')
     expect(cover.text()).toContain('500.6조원')
@@ -65,7 +66,8 @@ describe('공개 홈 기업 둘러보기', () => {
     await open()
     expect(page.get('h1').text()).toBe('버핏 테스트')
     expect(page.get('h1').attributes('data-part')).toBe('sr-title')
-    expect(carousel().get('h2').text()).toBe('수집된 기업 둘러보기')
+    expect(carousel().text()).not.toContain('수집된 기업 둘러보기')
+    expect(carousel().get('h2').text()).toBe('가온전자')
     expect(page.text()).not.toContain('새로고침하면')
   })
 
@@ -89,12 +91,59 @@ describe('공개 홈 기업 둘러보기', () => {
     expect(fetch.mock.calls.every(c => c[0].startsWith(prefix))).toBe(true)
   })
 
+  it.each([false, true])('추가 응답 중 첫 화면의 왼쪽 기업이 유지된다 (미리 이동 %s)', async early => {
+    serve()
+    const respond = fetch.getMockImplementation()
+    const pending = []
+    fetch.mockImplementation(async url => {
+      if (url.startsWith(prefix + 'companies/') && detailCalls().length > 3) {
+        await new Promise(resolve => pending.push(resolve))
+      }
+      return respond(url)
+    })
+    await open()
+    const title = () => carousel().get('h2').text()
+    const left = () => button('이전 기업: 다온반도체')
+    expect(left()).toBeTruthy()
+    if (early) await left().trigger('click')
+    for (let i = 0; i < 5; i++) {
+      pending.shift()()
+      await flushPromises()
+      if (early) expect(title()).toBe('다온반도체')
+      else {
+        expect(left()).toBeTruthy()
+        expect(button('다음 기업: 누리플랫폼')).toBeTruthy()
+      }
+    }
+    if (!early) await left().trigger('click')
+    expect(title()).toBe('다온반도체')
+    await button('다음 기업').trigger('click')
+    expect(title()).toBe('가온전자')
+    expect(carousel().text()).toContain('1 / 8')
+  })
+
   it('수집 전(409)·목록 밖(404)·실패한 기업은 건너뛴다', async () => {
     serve({ 'companies/005930': [409, {}], 'companies/035420': [500, {}] })
     await open()
-    expect(current().text()).toContain('다온반도체')
-    const names = carousel().findAll('[aria-roledescription="slide"]').map(s => s.text())
+    expect(carousel().get('h2').text()).toContain('다온반도체')
+    const names = carousel().findAll('[aria-roledescription="slide"]').map(s => s.get('[data-part=card]').attributes('aria-label'))
     expect(names.some(t => t.includes('가온전자') || t.includes('누리플랫폼'))).toBe(false)
+  })
+
+  it('양옆 이름으로 카드와 제목을 함께 넘기고 처음과 끝을 잇는다', async () => {
+    serve()
+    await open()
+    const title = () => carousel().get('h2').text()
+    const previous = () => carousel().get('button[aria-label^="이전 기업: "]')
+    const last = previous().attributes('aria-label').split(': ')[1]
+    await button('다음 기업: 누리플랫폼').trigger('click')
+    expect(title()).toBe('누리플랫폼')
+    expect(current().get('[data-part=card]').attributes('aria-label')).toContain(title())
+    await button('이전 기업: 가온전자').trigger('click')
+    await previous().trigger('click')
+    expect(title()).toBe(last)
+    await button('다음 기업: 가온전자').trigger('click')
+    expect(title()).toBe('가온전자')
   })
 
   it('다음·이전 단추와 좌우 화살표로 넘기고, 위치를 "n / 전체"로 알린다', async () => {
@@ -106,10 +155,10 @@ describe('공개 홈 기업 둘러보기', () => {
     expect(carousel().text()).toContain(`1 / ${total()}`)
     await button('다음 기업').trigger('click')
     await flushPromises()
-    expect(current().text()).toContain('누리플랫폼')
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
     expect(carousel().text()).toContain(`2 / ${total()}`)
     await button('이전 기업').trigger('click')
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
     await button('이전 기업').trigger('click')
     expect(carousel().text()).toContain(`${total()} / ${total()}`)
     await carousel().trigger('keydown', { key: 'ArrowRight' })
@@ -135,7 +184,7 @@ describe('공개 홈 기업 둘러보기', () => {
     const card = current().get('[data-part=card]')
     expect(card.element.tagName).toBe('A')
     expect(card.attributes('href')).toBe('/companies/005930')
-    await current().get('.cover-name').trigger('click')
+    await card.trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/companies/005930'))
   })
 
@@ -167,7 +216,7 @@ describe('공개 홈 기업 둘러보기', () => {
     await stage.trigger('pointermove', { clientX: 100, pointerId: 1, pointerType: 'mouse' })
     await stage.trigger('pointerup', { clientX: 100, pointerId: 1, pointerType: 'mouse' })
     expect(capture).not.toHaveBeenCalled()
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
   })
 
   it('움직임 줄이기면 기울지 않는다', async () => {
@@ -195,11 +244,11 @@ describe('공개 홈 기업 둘러보기', () => {
     serve()
     await open()
     await swipe(300, 200)
-    expect(current().text()).toContain('누리플랫폼')
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
     await swipe(100, 200)
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
     await swipe(200, 170)
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
     expect(router.currentRoute.value.path).toBe('/')
   })
 
@@ -241,23 +290,40 @@ describe('공개 홈 기업 둘러보기', () => {
     serve()
     await open()
     await vi.advanceTimersByTimeAsync(6000)
-    expect(current().text()).toContain('누리플랫폼')
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
     await button('자동 넘김 멈춤').trigger('click')
     expect(button('자동 넘김 재생')).toBeTruthy()
     await vi.advanceTimersByTimeAsync(18000)
-    expect(current().text()).toContain('누리플랫폼')
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
   })
 
-  it('마우스를 올리거나 포커스가 안에 있으면 자동 넘김을 쉰다', async () => {
+  it('카드 무대에 마우스를 올리거나 카드에 포커스가 있으면 자동 넘김을 쉰다', async () => {
     vi.useFakeTimers()
     serve()
     await open()
-    await carousel().trigger('pointerenter')
+    const stage = carousel().get('[data-part=stage]')
+    await stage.trigger('pointerenter')
     await vi.advanceTimersByTimeAsync(12000)
-    expect(current().text()).toContain('가온전자')
-    await carousel().trigger('pointerleave')
+    expect(carousel().get('h2').text()).toContain('가온전자')
+    await stage.trigger('pointerleave')
     await vi.advanceTimersByTimeAsync(6000)
-    expect(current().text()).toContain('누리플랫폼')
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
+    await current().get('[data-part=card]').trigger('focusin')
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
+  })
+
+  it('조작 줄에 마우스·포커스가 있어도 재생을 누르면 바로 다시 넘긴다', async () => {
+    vi.useFakeTimers()
+    serve()
+    await open()
+    await button('자동 넘김 멈춤').trigger('click')
+    // 마우스로 누르면 포인터는 영역 안, 포커스는 단추에 남는다
+    await carousel().trigger('pointerenter')
+    await button('자동 넘김 재생').trigger('focusin')
+    await button('자동 넘김 재생').trigger('click')
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
   })
 
   it('움직임 줄이기 설정이면 저절로 넘기지 않는다', async () => {
@@ -266,7 +332,7 @@ describe('공개 홈 기업 둘러보기', () => {
     serve()
     await open()
     await vi.advanceTimersByTimeAsync(18000)
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
     expect(button('자동 넘김 재생')).toBeTruthy()
   })
 
@@ -279,7 +345,7 @@ describe('공개 홈 기업 둘러보기', () => {
     serve()
     await carousel().get('[role=alert] button').trigger('click')
     await flushPromises()
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
   })
 
   it('보일 기업이 없으면 빈 상태 문구', async () => {
@@ -311,7 +377,7 @@ describe('공개 홈 시장 흐름 한 줄', () => {
     serve({ macro: [500, {}] })
     await open()
     expect(page.text()).toContain('지표를 불러오지 못했습니다')
-    expect(current().text()).toContain('가온전자')
+    expect(carousel().get('h2').text()).toContain('가온전자')
   })
 })
 

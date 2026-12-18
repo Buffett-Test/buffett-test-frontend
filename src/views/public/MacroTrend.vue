@@ -8,7 +8,12 @@ import { asOf, startOf } from './macroTime.js'
 
 // date: 지면 날짜 또는 다른 그래프가 훑는 날짜(함께 훑기, 사용자 결정 2026-12-17). 없으면 최신.
 // 이 그래프를 직접 훑으면 그 시작일을 inspect로 알리고, 떠나면 null을 알린다
-const props = defineProps({ item: { type: Object, required: true }, date: { type: String, default: null } })
+// direction: 고른 시점(없으면 지면 날짜)의 변화량 up·down·flat, current: 그 시점 관측의 기간(MarketBoard가 정한다).
+// 선은 전체를, 막대는 current 막대 하나만 그 색으로 칠한다(사용자 결정 2026-12-18)
+const props = defineProps({
+  item: { type: Object, required: true }, date: { type: String, default: null },
+  direction: { type: String, default: null }, current: { type: String, default: null },
+})
 const emit = defineEmits(['inspect'])
 const selected = ref(null)
 const plot = computed(() => {
@@ -86,7 +91,7 @@ function navigate(event) {
     <div data-part="y-axis" class="axis">
       <span v-for="tick in plot.ticks" :key="tick.y" data-part="tick" :style="{ top: tick.y + '%' }">{{ tick.label }}</span>
     </div>
-    <div class="graph" role="slider" tabindex="0"
+    <div class="graph" role="slider" tabindex="0" :data-direction="direction || undefined"
       :aria-label="item.name + ' 최근 1년 추이'" :aria-valuemin="1" :aria-valuemax="last + 1"
       :aria-valuenow="index + 1" :aria-valuetext="readout"
       @pointerdown="inspect" @pointermove="inspect" @pointerleave="leave"
@@ -95,11 +100,11 @@ function navigate(event) {
       <svg aria-hidden="true" viewBox="0 0 300 100" preserveAspectRatio="none">
         <path v-if="plot.path" :d="plot.path" />
         <template v-else>
-          <line x1="0" x2="300" :y1="plot.zero" :y2="plot.zero" />
+          <line data-part="baseline" x1="0" x2="300" :y1="plot.zero" :y2="plot.zero" />
           <template v-for="p in plot.samples" :key="p.period">
-            <line v-if="p.value === 0" data-part="zero" :x1="p.x - plot.width / 2" :x2="p.x + plot.width / 2"
+            <line v-if="p.value === 0" data-part="zero" :data-current="p.period === current || undefined" :x1="p.x - plot.width / 2" :x2="p.x + plot.width / 2"
               :y1="plot.zero" :y2="plot.zero" />
-            <rect v-else :x="p.x - plot.width / 2" :width="plot.width"
+            <rect v-else :data-current="p.period === current || undefined" :x="p.x - plot.width / 2" :width="plot.width"
               :y="Math.min(p.y, plot.zero)" :height="Math.abs(p.y - plot.zero)" />
           </template>
         </template>
@@ -142,6 +147,9 @@ function navigate(event) {
   height: calc(var(--metric-size) + var(--sp-5));
   color: var(--ink);
 }
+/* 선 전체와 지면 날짜의 막대 하나만 변화량 색. 다른 막대·기준선·눈금·커서는 잉크 그대로 */
+.graph[data-direction="up"] :is(path, [data-current]) { color: var(--rise); }
+.graph[data-direction="down"] :is(path, [data-current]) { color: var(--fall); }
 svg { position: relative; display: block; width: 100%; height: 100%; fill: currentColor; }
 path, line { vector-effect: non-scaling-stroke; stroke: currentColor; stroke-width: var(--hairline); }
 path { fill: none; stroke-width: var(--tab-rule); stroke-linejoin: round; }
