@@ -4,13 +4,14 @@ import { computed } from 'vue'
 const props = defineProps({ metric: { type: Object, required: true } })
 const rows = computed(() => {
   const { value, comparison: { statistic, market, sector } } = props.metric
-  if (statistic !== 'MEAN' || !Number.isFinite(value)) return []
+  // 결정 기록 41절·설계 4-2: 중앙값만, 이름표는 "코스피 중앙값 / 반도체 중앙값"
+  if (statistic !== 'MEDIAN' || !Number.isFinite(value)) return []
   const items = [{ label: '해당 기업', value }]
   if (Number.isFinite(market?.value) && market.count > 0) {
-    items.push({ label: '시장 평균', value: market.value })
+    items.push({ label: `${market.label || '시장'} 중앙값`, value: market.value })
   }
   if (Number.isFinite(sector?.value) && sector.count >= 5 && sector.label !== '기타') {
-    items.push({ label: '섹터 평균', value: sector.value })
+    items.push({ label: `${sector.label || '섹터'} 중앙값`, value: sector.value })
   }
   if (items.length === 1) return []
   const max = Math.max(0, ...items.map(item => item.value))

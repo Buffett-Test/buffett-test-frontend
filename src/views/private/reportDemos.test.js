@@ -27,14 +27,15 @@ describe('합성 리포트 변형 (개선계획 M2)', () => {
     expect(limited.relativeChart.points.every(p => !('sector' in p))).toBe(true)
   })
 
-  it('demo-chart는 지표와 같은 단위의 평균, 표본 수, 섹터 없음과 산출 불가를 구분한다', () => {
+  it('demo-chart는 지표와 같은 단위의 중앙값(결정 41절), 표본 수, 섹터 없음과 산출 불가를 구분한다', () => {
     const [full, limited] = demos['demo-chart'].candidates
     for (const metric of full.metrics) {
       if (metric.valueType === 'NOT_AVAILABLE') {
         expect(metric.comparison).toBeUndefined()
         continue
       }
-      expect(metric.comparison.statistic).toBe('MEAN')
+      expect(metric.comparison.statistic).toBe('MEDIAN')
+      expect(metric.comparison.market.label).toBe('코스피')
       expect(metric.comparison.market.count).toBeGreaterThan(metric.comparison.sector.count)
       expect(metric.comparison.sector.count).toBeGreaterThanOrEqual(5)
       expect(limited.metrics.find(m => m.name === metric.name).comparison.sector).toBeNull()
