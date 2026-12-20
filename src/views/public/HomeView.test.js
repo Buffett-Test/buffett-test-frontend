@@ -326,14 +326,26 @@ describe('공개 홈 기업 둘러보기', () => {
     expect(carousel().get('h2').text()).toContain('누리플랫폼')
   })
 
-  it('움직임 줄이기 설정이면 저절로 넘기지 않는다', async () => {
+  // 사용자 결정 2026-12-21: 움직임 줄이기여도 자동 넘김은 켜 두고, 넘기는 모양만 흐려짐으로 바꾼다(CSS 검사는 아래)
+  it('움직임 줄이기 설정이어도 멈춤 단추로 시작해 --dwell마다 넘긴다', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('matchMedia', q => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
     serve()
     await open()
-    await vi.advanceTimersByTimeAsync(18000)
+    expect(button('자동 넘김 멈춤')).toBeTruthy()
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
+  })
+
+  it('빌드가 --dwell을 초 단위(3000ms → 3s)로 줄여도 같은 간격으로 넘긴다', async () => {
+    vi.useFakeTimers()
+    document.documentElement.style.setProperty('--dwell', '6s')
+    serve()
+    await open()
+    await vi.advanceTimersByTimeAsync(5900)
     expect(carousel().get('h2').text()).toContain('가온전자')
-    expect(button('자동 넘김 재생')).toBeTruthy()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(carousel().get('h2').text()).toContain('누리플랫폼')
   })
 
   it('기업 목록은 카드 8개가 아닌 전체 응답의 시장별 수와 기준일을 표시한다', async () => {
@@ -466,5 +478,26 @@ describe('공개 홈 스크롤 잉크(사용자 결정 2026-12-17: 로딩이 아
     serve()
     await open()
     expect(page.find('[data-ink]').exists()).toBe(false)
+  })
+})
+
+describe('공개 홈 둘러보기의 움직임 줄이기(사용자 결정 2026-12-21)', async () => {
+  // 자동 넘김은 그대로 두고, 카드가 돌아 나가는 움직임(transform)만 제자리 흐려짐(opacity)으로 바꾼다.
+  // 움직임 줄이기를 켜지 않은 컴퓨터의 규칙은 이 블록 밖이라 바뀌지 않는다
+  const { readFileSync } = await import('node:fs')
+  const css = readFileSync('src/views/public/public.css', 'utf8')
+  const start = css.indexOf('@media (prefers-reduced-motion: reduce)')
+  const reduce = css.slice(start, css.indexOf('@media (min-width: 720px)', start))
+
+  it('카드는 옆으로 돌지 않고 제자리에서 흐려지며 바뀐다(손가락으로 끄는 만큼만 따라온다)', () => {
+    expect(reduce).toMatch(/\.slide\s*\{[^}]*transform:\s*translateX\(calc\(var\(--pull, 0\) \* 100%\)\)/)
+    expect(reduce).toMatch(/\.slide\s*\{[^}]*transition:\s*opacity var\(--turn\) var\(--curve\)/)
+  })
+
+  it('배경 그림은 흐려지며 바뀌고, 진행 선은 넘김 간격을 보인다. 숫자 굴리기와 이름 띠 이동은 끈다', () => {
+    expect(reduce).not.toMatch(/\.backdrop > \*/)
+    expect(reduce).not.toMatch(/progress span\s*\{\s*animation:\s*none/)
+    expect(reduce).toMatch(/\.name-slot[^{]*\{\s*transition:\s*none/)
+    expect(reduce).toMatch(/\.roll::before\s*\{\s*transition:\s*none/)
   })
 })

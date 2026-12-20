@@ -199,8 +199,10 @@ watch(running, schedule)
 onMounted(() => {
   reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   hover = !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
-  dwell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dwell'))
-  if (reduced) playing.value = false
+  // 빌드의 CSS 압축이 3000ms를 3s로 줄이므로 단위를 보고 ms로 맞춘다(그냥 parseFloat면 3ms가 된다)
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--dwell').trim()
+  dwell = parseFloat(raw) * (raw.endsWith('ms') ? 1 : 1000)
+  // 움직임 줄이기여도 자동 넘김은 켠다. 넘기는 모양만 CSS가 흐려짐으로 바꾼다(사용자 결정 2026-12-21)
   load().then(schedule)
 })
 onUnmounted(() => {

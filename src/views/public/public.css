@@ -570,10 +570,15 @@ body:has(.appendix) { margin: 0; }
   }
   }
 
+  /* 움직임 줄이기(사용자 결정 2026-12-21): 자동 넘김은 그대로, 카드는 옆으로 돌지 않고 제자리에서 흐려지며 바뀐다.
+     손가락으로 끄는 만큼은 따라온다(사용자가 직접 만드는 움직임). 배경 그림 흐려짐과 진행 선은 위 규칙 그대로 */
   @media (prefers-reduced-motion: reduce) {
-    & :is(.slide, .cover, .name-slot, .backdrop > *) { transition: none; }
+    & .slide {
+      transform: translateX(calc(var(--pull, 0) * 100%));
+      transition: opacity var(--turn) var(--curve);
+    }
+    & :is(.cover, .name-slot) { transition: none; }
     & :is([aria-current], .headline, .composition) .roll::before { transition: none; }
-    & .controls .progress span { animation: none; }
   }
 
   @media (min-width: 720px) {
