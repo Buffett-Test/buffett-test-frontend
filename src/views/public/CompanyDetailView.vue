@@ -16,6 +16,8 @@ const groups = [
   { id: 'balance', label: '재무상태', fields: [['totalAssets', '자산'], ['totalLiabilities', '부채'], ['totalEquity', '자본']] },
   { id: 'cash', label: '현금흐름', fields: [['cfo', '영업현금흐름'], ['cfi', '투자현금흐름'], ['cff', '재무현금흐름'], ['capex', '설비투자']] },
 ]
+// 탭을 바꿔도 그래프·표 크기가 같도록 가장 많은 항목 수에 맞춘다
+const most = Math.max(...groups.map(group => group.fields.length))
 const active = ref(0)
 const reports = { FY:'사업보고서', Q1:'1분기보고서', H1:'반기보고서', Q3:'3분기보고서' }
 const basis = { CONSOLIDATED:'연결', SEPARATE:'별도' }
@@ -50,8 +52,8 @@ function navigate(event) {
           :aria-labelledby="'tab-' + group.id" :hidden="active !== i">
           <template v-if="active === i">
             <CompanyFinancialChart :label="group.label" :fields="group.fields" :rows="data.coreFinancials.rows"
-              :base-date="data.baseDate" :balance="group.id === 'balance'" />
-            <LedgerTable class="financial-ledger" :label="group.label" periods
+              :base-date="data.baseDate" :balance="group.id === 'balance'" :slots="most - 1" />
+            <LedgerTable class="financial-ledger" :label="group.label" periods :style="{ '--spare-rows': most - group.fields.length }"
               :columns="['항목', ...tableRows(data).map(row => publicPeriod(row.period, row.periodType))]"
               :rows="group.fields.map(([key, label]) => [label, ...tableRows(data).map(row => amount(row[key]))])" />
           </template>
@@ -97,5 +99,9 @@ function navigate(event) {
 .financial-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .financial-tabs button { font: var(--fw-heading) var(--fs-meta)/var(--lh-meta) var(--font-ui); }
 .financial-tabs button[aria-selected=true] { background: var(--ink); color: var(--paper); }
-.financial-ledger { margin-top: var(--sp-4); }
+/* 항목이 적은 탭은 빈 행 높이만큼 아래를 비워 다음 장이 밀리지 않게 한다(행은 한 줄: 글 높이 + 위아래 여백 + 괘선) */
+.financial-ledger {
+  margin-top: var(--sp-4);
+  padding-bottom: calc(var(--spare-rows) * (var(--fs-meta) * var(--lh-meta) + 2 * var(--sp-2) + var(--hairline)));
+}
 </style>
