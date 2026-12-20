@@ -46,7 +46,7 @@ body:has(.appendix) { margin: 0; }
     border-bottom: var(--rule-strong);
   }
   & header > a { font: var(--fw-strong) var(--fs-meta)/var(--lh-meta) var(--font-body); }
-  & header a, & .destinations a {
+  & header a {
     color: inherit;
     text-decoration: none;
   }
@@ -94,15 +94,7 @@ body:has(.appendix) { margin: 0; }
     border-block: var(--rule-strong);
   }
   & .destinations { margin-top: var(--sp-5); }
-  & .destinations a {
-    display: flex;
-    justify-content: space-between;
-    min-height: var(--choice-height);
-    font-size: var(--fs-body);
-  }
-  & .destinations a + a { border-top: var(--rule); }
-  & .destinations span { font-size: var(--fs-lead); }
-  & .destinations a:hover, & button:hover { background: var(--paper-2); }
+  & button:hover { background: var(--paper-2); }
   & .number, & td { font: var(--fs-meta)/var(--lh-meta) var(--font-label); }
   /* 시장 흐름 지면(사용자 결정 2026-12-17): 제호 아래 발행일 줄(겹괘선)과 지면 날짜 막대 */
   & .dateline {
@@ -438,7 +430,7 @@ body:has(.appendix) { margin: 0; }
     white-space: pre;
     text-align: center;
   }
-  & [aria-current] .roll::before {
+  & :is([aria-current], .composition) .roll::before {
     transform: translateY(calc(var(--d) * -1lh));
     transition: transform var(--roll) var(--curve) calc(var(--i) * var(--roll-step));
   }
@@ -490,6 +482,38 @@ body:has(.appendix) { margin: 0; }
   & .pulse dd { margin: 0; display: flex; flex-direction: column; }
   & .pulse strong { font: var(--fs-lead)/var(--lh-lead) var(--font-title); }
   & .pulse dd .number { color: var(--ink-2); }
+  & .composition {
+    margin-top: var(--sp-2);
+    border-top: var(--rule-dot);
+    padding-block: var(--sp-4);
+  }
+  & .company-total { font: var(--fs-lead)/var(--lh-lead) var(--font-title); }
+  & .composition .roll-value {
+    display: inline-flex;
+    vertical-align: baseline;
+    margin-right: var(--sp-1);
+    font: var(--fs-lead)/var(--lh-lead) var(--font-figure);
+  }
+  & .company-total .roll-value { font-size: var(--fs-display); line-height: var(--lh-head); }
+  & .composition dl { display: flex; justify-content: space-between; margin: var(--sp-4) 0 var(--sp-2); }
+  & .composition dl div { display: flex; gap: var(--sp-2); align-items: baseline; }
+  & .composition dt, & .composition dd { margin: 0; font: var(--fs-meta)/var(--lh-meta) var(--font-ui); }
+  & .composition .number { margin-top: var(--sp-3); color: var(--ink-2); }
+  & .market-split {
+    display: grid;
+    height: var(--sp-4);
+    border: var(--rule-strong);
+    transform-origin: left;
+  }
+  & .market-split span:first-child { background: var(--ink); }
+  & .market-split span:last-child {
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 var(--hairline), transparent var(--hairline) var(--sp-1));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & .composition.pending .roll::before { transform: none; }
+    & .composition.pending .market-split { transform: scaleX(0); }
+    & .market-split { transition: transform var(--roll) var(--curve); }
+  }
   & .home .intro { margin-top: var(--sp-5); }
 
   /* 스크롤 잉크(사용자 결정 2026-12-17, 같은 날 "로딩이 아니라 스크롤에 따라"로 바꿈): 굵은 괘선의 길이가 스크롤 위치에 묶인다.
@@ -548,7 +572,7 @@ body:has(.appendix) { margin: 0; }
 
   @media (prefers-reduced-motion: reduce) {
     & :is(.slide, .cover, .name-slot, .backdrop > *) { transition: none; }
-    & :is([aria-current], .headline) .roll::before { transition: none; }
+    & :is([aria-current], .headline, .composition) .roll::before { transition: none; }
     & .controls .progress span { animation: none; }
   }
 

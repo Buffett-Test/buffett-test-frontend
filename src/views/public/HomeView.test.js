@@ -336,22 +336,61 @@ describe('공개 홈 기업 둘러보기', () => {
     expect(button('자동 넘김 재생')).toBeTruthy()
   })
 
-  it('목록을 못 불러오면 안내와 다시 시도, 소개와 이동 버튼은 남는다', async () => {
+  it('기업 목록은 카드 8개가 아닌 전체 응답의 시장별 수와 기준일을 표시한다', async () => {
+    serve()
+    await open()
+    const overview = page.get('.destinations')
+    expect(overview.text()).toContain('11개 기업')
+    expect(overview.findAll('dl div').map(row => row.text())).toEqual(['코스피7개', '코스닥4개'])
+    expect(overview.text()).toContain('2026-12-08 기준')
+    expect(overview.get('.market-split').element.style.gridTemplateColumns).toBe('7fr 4fr')
+    expect(fetch.mock.calls.filter(([url]) => url === prefix + 'companies')).toHaveLength(1)
+  })
+
+  it('350개 목록의 구성은 화면에 들어올 때 한 번만 펼친다', async () => {
+    let notify
+    const disconnect = vi.fn()
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { notify = callback }
+      observe() {}
+      disconnect = disconnect
+    })
+    const companies = Array.from({ length: 350 }, (_, i) => ({
+      market: i < 200 ? 'KOSPI' : 'KOSDAQ', name: '기업' + i, stockCode: String(i).padStart(6, '0'),
+    }))
+    serve({ companies: [200, { companies }] })
+    await open()
+    const summary = page.get('.composition')
+    expect(summary.text()).toContain('350개 기업')
+    expect(summary.get('.market-split').element.style.gridTemplateColumns).toBe('200fr 150fr')
+    notify([{ isIntersecting: false }])
+    expect(summary.classes()).toContain('pending')
+    notify([{ isIntersecting: true }])
+    expect(summary.classes()).not.toContain('pending')
+    expect(disconnect).toHaveBeenCalledOnce()
+  })
+
+  it('목록을 못 불러오면 안내와 이동 링크가 남고 재시도 후 집계를 갱신한다', async () => {
     serve({ companies: [500, {}] })
     await open()
     expect(carousel().get('[role=alert]').text()).toContain('기업 자료를 불러오지 못했습니다')
-    expect(page.text()).toContain('기업 목록 보기')
+    expect(page.get('.destinations a').text()).toContain('기업 목록')
+    expect(page.get('.destinations').text()).toContain('불러오지 못했습니다')
     expect(page.text()).toContain('코스닥 150')
     serve()
     await carousel().get('[role=alert] button').trigger('click')
     await flushPromises()
     expect(carousel().get('h2').text()).toContain('가온전자')
+    expect(page.get('.destinations').text()).toContain('11개 기업')
   })
 
   it('보일 기업이 없으면 빈 상태 문구', async () => {
     serve({ companies: [200, { companies: [] }] })
     await open()
     expect(carousel().text()).toContain('아직 수집한 기업이 없습니다')
+    expect(page.get('.destinations').text()).toContain('아직 수집한 기업이 없습니다')
+    expect(page.find('.market-split').exists()).toBe(false)
     expect(page.get('main').attributes('data-state')).toBe('ready')
   })
 

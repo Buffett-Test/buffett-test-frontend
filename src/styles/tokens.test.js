@@ -7,6 +7,22 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
 const tokens = Object.fromEntries([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]))
 
+it('첫 표지의 영문 명조를 미리 불러온다', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  const imprint = readFileSync(new URL('./imprint.css', import.meta.url), 'utf8')
+  expect(imprint).toContain('var(--font-figure)')
+  const file = css.match(/font-family: InstrumentSerif;\s+src: url\('([^']+)'/)[1]
+  expect(html).toContain(`rel="preload" href="${file}"`)
+})
+
+it('첫 표지는 활자가 찍히는 동안 두 괘선을 차례로 시작하고 준비된 화면을 1초 안에 연다', () => {
+  const ms = key => parseFloat(tokens[key])
+  expect(ms('--imprint-rule-start')).toBeLessThan(ms('--imprint-fine-start'))
+  expect(ms('--imprint-fine-start')).toBeLessThan(ms('--turn'))
+  expect(ms('--imprint-fine-start') + ms('--imprint-stroke')).toBeLessThanOrEqual(ms('--draw'))
+  expect(ms('--draw') + ms('--slide')).toBeLessThanOrEqual(1000)
+})
+
 it('소개 기업 카드의 모바일 크기는 기본의 80%로 제한한다', () => {
   expect(tokens['--cover-mobile-scale']).toBe('0.8')
   expect(tokens['--fs-cover-mobile']).toBe('13px')
@@ -19,7 +35,7 @@ it('소개 기업명에만 Regular 서브셋을 쓰고 첫 로딩에서 기다�
   expect(tokens['--font-company']).toMatch(/InstrumentSerif.*LedgerHan.*MaruBuri/)
   expect(tokens['--fw-company']).toBe('400')
   expect(tokens['--fs-company']).toBe('36px')
-  expect(tokens['--fs-company-wide']).toBe('64px')
+  expect(tokens['--fs-company-wide']).toBe('60px')
   expect(tokens['--company-scale-x']).toBe('0.95')
   expect(tokens['--company-scale-y']).toBe('1.15')
   expect(home.match(/\.name-slot\s*\{([^}]+)/)?.[1]).toMatch(/var\(--fw-company\).*var\(--font-company\)/)

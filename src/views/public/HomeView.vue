@@ -1,9 +1,10 @@
 <script setup>
-// 공개 홈(설계 §3-1, 명세 2절). 구성은 사용자 결정 2026-12-16: (화면 읽기용 제목) → 기업 둘러보기 → 소개 → 시장 흐름 한 줄 → 이동 버튼.
-// 소개 문단과 이동 버튼은 그대로 두고, 둘러보기와 지표 한 줄을 더했다. 차트·주가 그림은 넣지 않는다(명세 2절).
+// 공개 홈(설계 §3-1, 명세 2절). 시장 흐름과 기업 목록은 요약 위 제목으로 이동한다.
 // 12-17 사용자 결정: 표지 금액 활자 굴리기(RollNumber), 굵은 괘선 스크롤 잉크(public.css, 스크롤 위치에 묶임).
 import { computed, onUnmounted, ref } from 'vue'
 import CompanyShowcase from './CompanyShowcase.vue'
+import RollNumber from './RollNumber.vue'
+import { markets } from './markets.js'
 import { getPublic } from './publicApi.js'
 import { macroValue, publicPeriod } from '../../utils/format.js'
 
@@ -12,6 +13,25 @@ const order = ['BASE_RATE', 'KTB_3Y', 'USD_KRW', 'CPI', 'GDP_QOQ']
 const short = { CPI: '소비자물가 상승률', GDP_QOQ: 'GDP 성장률' }
 
 const showcase = ref(false)
+const directory = ref()
+const counts = computed(() => Object.keys(markets).map(key =>
+  directory.value.companies.filter(company => company.market === key).length
+))
+// 화면에 들어오면 한 번만 활자를 굴린다. 스크롤을 멈춰도 실제 수까지 도달한다.
+const vReveal = {
+  mounted(el) {
+    if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    el.classList.add('pending')
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      el.classList.remove('pending')
+      observer.disconnect()
+    })
+    observer.observe(el)
+    el.observer = observer
+  },
+  unmounted(el) { el.observer?.disconnect() },
+}
 const macro = ref('loading')
 const indicators = ref([])
 const state = computed(() => showcase.value && macro.value !== 'loading' ? 'ready' : 'loading')
@@ -40,7 +60,7 @@ onUnmounted(() => controller.abort())
   <main :data-state="state" class="home">
     <!-- 큰 제목과 옆 그림은 빼고 화면 읽기용 제목만 남긴다(사용자 결정 2026-12-16 2차) -->
     <h1 data-part="sr-title" class="visually-hidden">버핏 테스트</h1>
-    <CompanyShowcase @settle="showcase = true" />
+    <CompanyShowcase @settle="showcase = true" @directory="directory = $event" />
     <p class="intro">
       코스피 200과 코스닥 150 기업의 정기보고서에서 주요 재무 정보를 모았습니다.
       금리와 환율, 물가 등 거시 지표도 함께 살펴보세요.
@@ -56,9 +76,24 @@ onUnmounted(() => controller.abort())
         </div>
       </dl>
     </section>
-    <div class="destinations">
-      <RouterLink to="/market">시장 흐름 보기 <span aria-hidden="true">→</span></RouterLink>
-      <RouterLink to="/companies">기업 목록 보기 <span aria-hidden="true">→</span></RouterLink>
-    </div>
+    <section class="destinations" aria-label="기업 목록 구성">
+      <RouterLink to="/companies" class="pulse-head">기업 목록 <span aria-hidden="true">→</span></RouterLink>
+      <p v-if="directory === undefined">기업 목록을 불러오는 중입니다</p>
+      <p v-else-if="!directory">기업 목록을 불러오지 못했습니다</p>
+      <p v-else-if="!directory.companies.length">아직 수집한 기업이 없습니다</p>
+      <div v-else v-reveal class="composition">
+        <div class="company-total"><RollNumber :value="String(directory.companies.length)" />개 기업</div>
+        <dl>
+          <div v-for="(label, key, i) in markets" :key="key">
+            <dt>{{ label }}</dt>
+            <dd><RollNumber :value="String(counts[i])" />개</dd>
+          </div>
+        </dl>
+        <div class="market-split" aria-hidden="true" :style="{ gridTemplateColumns: counts.map(n => n + 'fr').join(' ') }">
+          <span></span><span></span>
+        </div>
+        <div v-if="directory.selectedOn" class="number">{{ directory.selectedOn }} 기준</div>
+      </div>
+    </section>
   </main>
 </template>
