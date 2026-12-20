@@ -12,7 +12,7 @@ import RollNumber from './RollNumber.vue'
 const DECK = 8
 const FIRST = 3
 const tones = ['paper-2', 'ink', 'paper']
-const emit = defineEmits(['settle'])
+const emit = defineEmits(['settle', 'directory'])
 
 const state = ref('loading')
 const slides = ref([])
@@ -66,6 +66,7 @@ async function load() {
   controller?.abort()
   controller = new AbortController()
   state.value = 'loading'
+  emit('directory', undefined)
   slides.value = []
   waiting.length = 0
   index.value = 0
@@ -73,6 +74,7 @@ async function load() {
   try {
     const { status, body } = await getPublic('companies', controller.signal)
     if (status !== 200 || !Array.isArray(body?.companies)) throw new Error()
+    emit('directory', body)
     queue = pickRandom(body.companies, body.companies.length)
     await fill(FIRST)
     state.value = slides.value.length ? 'ready' : 'empty'
@@ -80,6 +82,7 @@ async function load() {
   } catch {
     if (controller.signal.aborted) return
     state.value = 'failed'
+    emit('directory', null)
   }
   emit('settle', state.value)
 }

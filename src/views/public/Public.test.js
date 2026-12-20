@@ -53,9 +53,9 @@ it('금액과 지표를 단위별로 반올림하고 결측과 0을 구별한다
 it('소개에서 두 화면으로 이동할 수 있다', async () => {
   await visit('/')
   expect(page.text()).toContain('코스닥 150')
-  for (const [path, label] of [['/market','시장 흐름 보기'],['/companies','기업 목록 보기']]) {
-    expect(page.findAll('[href="'+path+'"]').some(link => link.text().includes(label))).toBe(true)
-  }
+  expect(page.findAll('main a[href="/market"]')).toHaveLength(1)
+  expect(page.get('.pulse-head[href="/market"]').text()).toContain('시장 흐름')
+  expect(page.get('.destinations .pulse-head[href="/companies"]').text()).toContain('기업 목록')
   // 둘러보기·지표 한 줄은 공개 API만 부른다(사용자 결정 2026-12-16, 설계 §3)
   expect(fetch.mock.calls.every(([url]) => url.startsWith('/api/data/v1/public/'))).toBe(true)
 })

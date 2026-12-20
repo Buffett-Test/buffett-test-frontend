@@ -1,24 +1,73 @@
 #imprint {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   display: grid;
   place-items: center;
   background: var(--paper);
   color: var(--ink);
-  font: var(--fs-head)/var(--lh-head) var(--font-label);
+  font: min(var(--fs-imprint), 14vw)/var(--lh-head) var(--font-figure);
   z-index: 2;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #imprint span { animation: stamp var(--turn) steps(12); }
-  #imprint span::after {
-    content: '';
-    display: block;
-    border-bottom: var(--rule-strong);
-    transform-origin: left;
-    animation: underline calc(var(--draw) - var(--turn)) var(--turn) backwards;
-  }
-  #imprint.lift { animation: lift var(--slide) var(--curve) forwards; }
+#imprint > span {
+  position: relative;
+  white-space: pre;
+  padding-bottom: var(--sp-3);
+  /* 마지막 괘선이 화면 중앙에 와야 걷히는 종이의 끝과 일치한다. */
+  transform: translateY(-50%);
 }
-@keyframes stamp { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes underline { from { transform: scaleX(0); } }
-@keyframes lift { to { transform: translateY(-100%); } }
+#imprint span span { display: inline-block; }
+#imprint > span::before,
+#imprint > span::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--hairline);
+  background: currentColor;
+  transform-origin: left;
+}
+#imprint > span::before {
+  bottom: var(--hairline);
+  height: var(--sp-3);
+  filter: url(#ink-edge);
+  background:
+    radial-gradient(ellipse closest-side, currentColor 85%, transparent) right center / var(--sp-5) 70% no-repeat,
+    radial-gradient(ellipse closest-side, currentColor 80%, transparent) left center / 52% 55% no-repeat,
+    linear-gradient(currentColor, currentColor) left center / 98% var(--imprint-weight) no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #imprint span span {
+    animation: imprint-press var(--imprint-press) backwards;
+    animation-delay: calc((var(--turn) - var(--imprint-press)) * var(--index) / var(--last));
+  }
+  #imprint > span::before {
+    animation: imprint-ink var(--imprint-stroke) linear var(--imprint-rule-start) backwards;
+  }
+  #imprint > span::after {
+    animation: imprint-line var(--imprint-stroke) var(--imprint-fine-start) backwards;
+  }
+  #imprint.lift > span::before,
+  #imprint.lift > span::after {
+    animation: imprint-expand var(--slide) var(--curve) forwards;
+  }
+  #imprint.lift > span::before { background: linear-gradient(currentColor, currentColor) center / 100% var(--imprint-weight) no-repeat; }
+  #imprint.lift { animation: imprint-lift var(--slide) var(--curve) forwards; }
+}
+@keyframes imprint-press {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--imprint-drop))); }
+  55% { opacity: 1; transform: scale(1.03); text-shadow: var(--imprint-bleed); }
+}
+@keyframes imprint-line { from { transform: scaleX(0); } }
+@keyframes imprint-ink {
+  from { inset-inline-end: 100%; }
+  0%, 80% { background-size: var(--sp-6) 100%, 52% 55%, 98% var(--imprint-weight); }
+}
+@keyframes imprint-expand {
+  40%, 100% { inset-inline: calc(50% - 50vw); }
+}
+@keyframes imprint-lift {
+  from { clip-path: inset(0); transform: translateY(0); }
+  40% { clip-path: inset(0 0 50%); transform: translateY(0); }
+  to { clip-path: inset(0 0 50%); transform: translateY(-50%); }
+}

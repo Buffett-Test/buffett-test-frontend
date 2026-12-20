@@ -6,6 +6,15 @@ import './styles/paper.css'
 import './styles/imprint.css'
 
 const imprint = document.getElementById('imprint')
+const title = imprint.querySelector('span')
+const letters = Array.from(title.textContent)
+title.style.setProperty('--last', letters.length - 1)
+title.replaceChildren(...letters.map((letter, index) => {
+  const type = document.createElement('span')
+  type.textContent = letter
+  type.style.setProperty('--index', index)
+  return type
+}))
 const tokens = getComputedStyle(document.documentElement)
 const waitFor = token => new Promise(resolve => setTimeout(resolve, parseFloat(tokens.getPropertyValue(token))))
 let observer

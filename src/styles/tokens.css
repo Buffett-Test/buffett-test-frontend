@@ -184,7 +184,7 @@
   --turn: 480ms;
   --name-fade: 0.48;
   --fs-company: 36px;
-  --fs-company-wide: 64px;
+  --fs-company-wide: 60px;
   --lh-company: 49.3px;
   --lh-company-wide: 95.7px;
   --company-scale-x: 0.95;
@@ -192,6 +192,14 @@
   --ls-company: -0.055em;
   --slide: 200ms;
   --draw: 800ms;
+  --imprint-press: 84ms;
+  --imprint-rule-start: 350ms;
+  --imprint-fine-start: 450ms;
+  --imprint-stroke: 300ms;
+  --fs-imprint: 76px;
+  --imprint-weight: 5px;
+  --imprint-bleed: 0 0 3px currentColor, 0 0 7px currentColor;
+  --imprint-drop: 3px;
   --report-sunrise: 3800ms;
   --paper-light: color-mix(in srgb, white 32%, transparent);
   --beam: color-mix(in srgb, white 58%, transparent);

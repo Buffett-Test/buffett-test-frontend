@@ -14,10 +14,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>버핏 테스트</title>
     <link rel="preload" href="/fonts/MaruBuri-Regular.96d0d2a9.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/FragmentMono-Regular.82634742.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/InstrumentSerif-Regular.5a2e1d00.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <div id="imprint" aria-hidden="true"><span>BUFFETT TEST</span></div>
+    <div id="imprint" aria-hidden="true">
+      <svg width="0" height="0" style="position:absolute">
+        <filter id="ink-edge" y="-50%" height="200%">
+          <feTurbulence type="fractalNoise" baseFrequency=".4 .18" numOctaves="2" seed="7" />
+          <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <span>BUFFETT TEST</span>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
