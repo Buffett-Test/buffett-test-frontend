@@ -10,6 +10,8 @@ const props = defineProps({
   rows: { type: Array, required: true },
   baseDate: String,
   balance: Boolean,
+  // 탭마다 막대 수가 달라도 굵기를 같게: 가장 많은 탭의 막대 수만큼 자리를 나누고 가운데에 놓는다
+  slots: Number,
 })
 const tickLabel = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 })
 const marks = ['점과 실선', '채운 막대', '빗금 막대', '테두리 막대']
@@ -55,7 +57,9 @@ const plot = computed(() => {
 
   const comparable = group(ordered, period => period.type)
   const x = scaleBand(ordered.map(p => p.index), [0, 100])
-  const barsX = scaleBand(secondary, [0, x.bandwidth()]).padding(0.25)
+  const slots = Math.max(props.slots ?? 0, secondary.length)
+  const barsX = scaleBand([...Array(slots).keys()], [0, x.bandwidth()]).padding(0.25)
+  const shift = (slots - secondary.length) * barsX.step() / 2
   const centers = p => x(p.index) + x.bandwidth() / 2
   const validPrimary = p => Number.isFinite(p.row[primary])
   const draw = line().defined(validPrimary).x(centers).y(p => y(p.row[primary] / divisor))
@@ -65,7 +69,7 @@ const plot = computed(() => {
     lines: [...comparable.values()].map(draw).filter(Boolean),
     points: ordered.filter(validPrimary).map(p => ({ x: centers(p), y: y(p.row[primary] / divisor) })),
     bars: ordered.flatMap(p => secondary.flatMap((key, series) => Number.isFinite(p.row[key]) ? [{
-      key: `${p.index}-${key}`, series: series + 1, x: x(p.index) + barsX(key), y: y(p.row[key] / divisor),
+      key: `${p.index}-${key}`, series: series + 1, x: x(p.index) + shift + barsX(series), y: y(p.row[key] / divisor),
     }] : [])),
   }
 })
@@ -132,10 +136,11 @@ const plot = computed(() => {
 .legend i { width: var(--sp-4); height: var(--sp-3); }
 .legend [data-series='0'] { position: relative; height: var(--tab-rule); background: var(--ink); }
 .legend [data-series='0']::after { content: ''; position: absolute; top: 50%; left: 50%; }
+/* 눈금 숫자 길이(1,000 · 300 · -200)와 상관없이 그래프 시작선을 탭마다 같게 */
 .chart-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-2); }
 .unit { grid-column: 1 / -1; color: var(--ink-2); padding-bottom: var(--sp-1); }
 .scale, .plot { position: relative; height: calc(var(--metric-size) + var(--sp-7) + var(--sp-6)); }
-.scale { display: grid; text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.scale { display: grid; min-width: var(--chart-scale-width); text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .scale span { grid-area: 1 / 1; position: relative; align-self: start; transform: translateY(-50%); }
 .guide { position: absolute; inset-inline: 0; border-top: var(--rule-dot); }
 .baseline { border-top: var(--rule-strong); }

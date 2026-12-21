@@ -236,6 +236,22 @@ it('기업 상세 탭은 선택한 재무 항목만 그래프와 표로 표시�
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
+it('핵심 재무 세 탭은 막대 굵기와 표 높이 자리를 같게 둔다', async () => {
+  const [, data] = publicResponse('companies/005930')
+  await visit('/companies/005930', data)
+  const widths = []
+  const spare = []
+  for (const index of [0, 1, 2]) {
+    await page.findAll('[role=tab]')[index].trigger('click')
+    const panel = page.get('[role=tabpanel]:not([hidden])')
+    widths.push(new Set(panel.findAll('[role=img] i[data-series]').map(bar => bar.attributes('style').match(/width: ([\d.]+)%/)[1])))
+    spare.push(panel.get('[aria-label$=" 기간별 값"]').element.parentElement.style.getPropertyValue('--spare-rows'))
+  }
+  expect(widths.map(set => [...set])).toEqual([[...widths[2]], [...widths[2]], [...widths[2]]])
+  expect(widths[2].size).toBe(1)
+  expect(spare).toEqual(['1', '1', '0'])
+})
+
 it('기준일의 연도로 연간과 분기를 나누고 누계는 축 범위에서 제외한다', async () => {
   const [, data] = publicResponse('companies/005930')
   data.baseDate = '20250930'
