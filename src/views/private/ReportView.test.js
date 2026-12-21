@@ -17,7 +17,11 @@ function respond(status, body) {
 }
 
 async function open(path) {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/r/:token', component: ReportView }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/r/:token', component: ReportView },
+    { path: '/', component: { render: () => null } },
+    { path: '/companies/:stockCode', component: { render: () => null } },
+  ] })
   router.push(path)
   await router.isReady()
   const wrapper = mount(ReportView, { global: { plugins: [router] }, attachTo: document.body })
@@ -182,9 +186,22 @@ describe('리포트 내용 (G2·G5)', () => {
     respond(200, example)
     const { wrapper } = await open('/r/demo#' + first.companyId + '-metrics')
     const bar = wrapper.get('[data-part=bar]')
-    expect(bar.text()).toMatch(/^BUFFETT TEST\s*주간 리포트\s*기준 12-19$/)
+    expect(bar.text()).toMatch(/^Buffett-Test\s*주간 리포트\s*기준 12-19$/)
     expect(bar.find('time').attributes('aria-label')).toBe('평가 기준 2026-12-19 09:00')
   })
+
+  it.each(['', '#' + first.companyId + '-metrics', '#' + first.companyId + '-evidence'])(
+    '%s 머리글의 서비스명을 누르면 토큰과 해시 없이 공개 홈으로 이동한다', async hash => {
+      respond(200, example)
+      const { wrapper, router } = await open('/r/demo' + hash)
+      const header = hash ? wrapper.get('[data-part=bar]') : wrapper
+      const home = header.get('[href="/"]')
+      expect(home.text()).toBe('Buffett-Test')
+      await home.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    },
+  )
 
   it.each(['', '#' + first.companyId + '-metrics', '#' + first.companyId + '-evidence'])(
     '%s 어느 상태에서도 selectionId와 evaluation 문장이 보이지 않는다', async hash => {
@@ -268,6 +285,23 @@ describe('영문 포함 종목코드 (G2)', () => {
 describe('여러 후보 동작 (명세 1-1-1, 합성 변형 demo-3)', () => {
   const three = reportDemos(example)['demo-3']
   const [a, b] = three.candidates
+
+  it.each(['metrics', 'evidence'])('%s 상세보기는 선택한 기업의 공개 상세 화면으로 이동한다', async section => {
+    respond(200, three)
+    const { wrapper, router } = await open('/r/demo-3#' + a.companyId + '-' + section)
+    const detail = company => panel(wrapper).get('[href="/companies/' + company.companyId + '"]')
+    expect(detail(a).text()).toContain('상세보기')
+    await tab(wrapper, b.name).trigger('click')
+    await flushPromises()
+    expect(detail(b).text()).toMatch(/상세보기\s*↗/)
+    expect(detail(b).text()).not.toContain(b.name)
+    const heading = panel(wrapper).get('h2')
+    expect(heading.text()).toBe(b.name)
+    expect(heading.element.compareDocumentPosition(detail(b).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await detail(b).trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/companies/' + b.companyId)
+  })
 
   it('후보 이름을 모두 탭으로 보인다', async () => {
     respond(200, three)
