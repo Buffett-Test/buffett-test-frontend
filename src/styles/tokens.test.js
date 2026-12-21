@@ -29,6 +29,10 @@ it('소개 기업 카드의 모바일 크기는 기본의 80%로 제한한다', 
   expect(tokens['--cover-max']).toBe('300px')
 })
 
+it('소개 시장 흐름의 최신값은 26px로 표시한다', () => {
+  expect(tokens['--fs-pulse-value']).toBe('26px')
+})
+
 it('소개 기업명에만 Regular 서브셋을 쓰고 첫 로딩에서 기다리지 않는다', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
   const home = read('../views/public/public.css')
@@ -36,8 +40,8 @@ it('소개 기업명에만 Regular 서브셋을 쓰고 첫 로딩에서 기다�
   expect(tokens['--fw-company']).toBe('400')
   expect(tokens['--fs-company']).toBe('36px')
   expect(tokens['--fs-company-wide']).toBe('60px')
-  expect(tokens['--company-scale-x']).toBe('0.95')
-  expect(tokens['--company-scale-y']).toBe('1.15')
+  expect(tokens['--company-scale-x']).toBe('1')
+  expect(tokens['--company-scale-y']).toBe('1')
   expect(home.match(/\.name-slot\s*\{([^}]+)/)?.[1]).toMatch(/var\(--fw-company\).*var\(--font-company\)/)
   const face = css.match(/@font-face\s*\{\s*font-family: LedgerHan;([^}]+)/)?.[1]
   expect(face).toContain('font-display: swap')
