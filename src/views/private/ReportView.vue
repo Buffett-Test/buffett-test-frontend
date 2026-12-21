@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import './report.css'
 import { useRoute, useRouter } from 'vue-router'
+import HomeLink from '../../components/HomeLink.vue'
 import CandidateDetail from './CandidateDetail.vue'
 import ReportTabs from './ReportTabs.vue'
 import ReportCoverArt from './ReportCoverArt.vue'
@@ -148,7 +149,7 @@ watch(() => route.hash, async value => {
       <div class="fold" :inert="!!current">
         <div>
           <div class="column cover">
-            <div class="mast"><strong>BUFFETT TEST</strong><span v-if="report" class="mono">No. {{ issue }}</span></div>
+            <div class="mast"><HomeLink /><span v-if="report" class="mono">No. {{ issue }}</span></div>
             <h1>주간 리포트</h1>
             <template v-if="report">
               <p class="date">+ <i>{{ report.batchId }}</i> · <span>평가 기준</span> <time :datetime="report.asOf" :aria-label="dateTime(report.asOf)">{{ monthDayTime(report.asOf) }}</time> +</p>
@@ -170,7 +171,7 @@ watch(() => route.hash, async value => {
       </div>
       <template v-if="report">
         <div v-if="current" class="mini column" data-part="bar">
-          <span class="mono">BUFFETT TEST</span>
+          <span class="mono"><HomeLink /></span>
           <button aria-label="주간 리포트, 처음 화면으로" @click="openCover">주간 리포트</button>
           <time :datetime="report.asOf" :aria-label="'평가 기준 ' + dateTime(report.asOf)">기준 {{ monthDay(report.asOf) }}</time>
         </div>

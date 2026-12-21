@@ -52,7 +52,12 @@ const visibleNotes = computed(() => props.tab === 'metrics'
   <section class="part identity">
     <div class="column">
       <div class="meta">관찰 후보 · <span class="mono">{{ candidate.companyId }}</span></div>
-      <h2>{{ candidate.name }}</h2>
+      <div class="candidate-title">
+        <h2 :class="{ 'long-name': candidate.name.length > 12 }">{{ candidate.name }}</h2>
+        <RouterLink :to="'/companies/' + candidate.companyId" :aria-label="candidate.name + ' 상세보기'">
+          상세보기 ↗
+        </RouterLink>
+      </div>
       <p>{{ candidate.shareSummary }}</p>
     </div>
   </section>

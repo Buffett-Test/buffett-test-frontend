@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import CandidateDetail from './CandidateDetail.vue'
 
@@ -20,7 +20,8 @@ const candidate = {
     { sourceId: 'S2', kind: 'UNKNOWN_KIND', url: 'javascript:alert(1)' },
   ],
 }
-const show = tab => mount(CandidateDetail, { props: { candidate, tab } })
+const renderDetail = props => mount(CandidateDetail, { props, global: { stubs: { RouterLink: RouterLinkStub } } })
+const show = tab => renderDetail({ candidate, tab })
 
 describe('시장 대비 움직임 (A05 §4-1)', () => {
   const points = [
@@ -28,9 +29,7 @@ describe('시장 대비 움직임 (A05 §4-1)', () => {
     { date: '2026-12-18', stock: 1.042, sector: 0.987, price: 71234 },
   ]
   const chart = { baseline: '시장 평균', sector: '반도체', points }
-  const render = (relativeChart, tab = 'metrics') => mount(CandidateDetail, {
-    props: { candidate: { ...candidate, relativeChart }, tab },
-  })
+  const render = (relativeChart, tab = 'metrics') => renderDetail({ candidate: { ...candidate, relativeChart }, tab })
   const region = '[role=region][aria-label="시장 대비 움직임"]'
 
   it('범례는 선 하나를 강조하고 재선택하면 모두 복구한다', async () => {
@@ -91,8 +90,8 @@ describe('지표별 비교 막대', () => {
   const comparison = {
     statistic: 'MEDIAN', market: { label: '코스피', value: 15.3, count: 158 }, sector: { label: '반도체', value: 13.4, count: 12 },
   }
-  const render = (changes = {}, tab = 'metrics') => mount(CandidateDetail, {
-    props: { candidate: { ...candidate, metrics: [{ ...candidate.metrics[0], comparison, ...changes }] }, tab },
+  const render = (changes = {}, tab = 'metrics') => renderDetail({
+    candidate: { ...candidate, metrics: [{ ...candidate.metrics[0], comparison, ...changes }] }, tab,
   })
   const group = '[role=group][aria-label="PER 비교"]'
 
@@ -156,13 +155,13 @@ describe('후보 상세', () => {
 
   it.each(['0009K0', '0126Z0', '0158S0', '0009k0'])('%s의 등록 근거만 각주와 근거 목록으로 표시한다', companyId => {
     const untouched = ['[000660/E01]', '[0009K/E01]', '[0009K00/E01]', `[${companyId}/E99]`]
-    const wrapper = mount(CandidateDetail, { props: {
+    const wrapper = renderDetail({
       candidate: {
         ...candidate, companyId,
         selectionReason: `선정 문장 [${companyId}/E02] [${companyId}/E01] ${untouched.join(' ')}`,
       },
       tab: 'metrics',
-    } })
+    })
     const text = wrapper.text()
     expect(text).not.toContain(`[${companyId}/E01]`)
     expect(text).not.toContain(`[${companyId}/E02]`)
@@ -184,7 +183,7 @@ describe('후보 상세', () => {
   it('산출 불가 지표도 기간·범위를 보이고, 없으면 "-"(명세 1-4 ③ 예시, 표기 규칙 null → -)', () => {
     expect(show('metrics').text()).toMatch(/산출 불가 — 자유현금흐름 자료 없음\s*-\s*·\s*-/)
     const withPeriod = { ...candidate, metrics: [{ ...candidate.metrics[1], period: 'FY2024', scope: '연결 지배주주' }] }
-    const text = mount(CandidateDetail, { props: { candidate: withPeriod, tab: 'metrics' } }).text()
+    const text = renderDetail({ candidate: withPeriod, tab: 'metrics' }).text()
     expect(text).toContain('2024년 사업연도 · 연결 지배주주')
   })
 
@@ -202,7 +201,7 @@ describe('후보 상세', () => {
 
   it('http(s) 출처만 링크로 만들고 알 수 없는 종류는 원래 이름을 보인다', () => {
     const wrapper = show('evidence')
-    expect(wrapper.findAll('a').map(a => a.attributes('href'))).toEqual(['https://example.invalid/a'])
+    expect(wrapper.findAll('a[href]').map(a => a.attributes('href'))).toEqual(['https://example.invalid/a'])
     expect(wrapper.text()).toContain('DART 정기보고서')
     expect(wrapper.text()).toContain('UNKNOWN_KIND')
   })

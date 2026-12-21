@@ -45,13 +45,12 @@ body:has(.appendix) { margin: 0; }
     min-height: var(--mast-height);
     border-bottom: var(--rule-strong);
   }
-  & header > a { font: var(--fw-strong) var(--fs-meta)/var(--lh-meta) var(--font-body); }
-  & header a {
+  & nav a {
+    justify-content: center;
     color: inherit;
     text-decoration: none;
   }
-  & nav a { justify-content: center; }
-  & nav :is(.router-link-exact-active,[aria-current]), & header a:hover {
+  & nav :is(.router-link-exact-active,[aria-current]), & nav a:hover {
     text-decoration: underline;
     text-decoration-thickness: var(--tab-rule);
   }

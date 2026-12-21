@@ -1,6 +1,7 @@
 <script setup>
 import { watch } from 'vue'
 import { useRoute } from 'vue-router'
+import HomeLink from './components/HomeLink.vue'
 
 const route = useRoute()
 watch(() => route.path, () => {
@@ -12,7 +13,7 @@ watch(() => route.path, () => {
   <RouterView v-if="$route.name === 'report'" />
   <div v-else class="appendix">
     <header>
-      <RouterLink to="/" lang="en">Buffett-Test</RouterLink>
+      <HomeLink />
       <nav aria-label="주 메뉴">
         <RouterLink to="/">소개</RouterLink>
         <RouterLink to="/market">시장 흐름</RouterLink>

@@ -118,6 +118,21 @@ body:has(.letter) { margin: 0; }
   & .part { padding-block: var(--sp-5); background: var(--paper); }
   & .part:nth-child(even) { background: var(--paper-2); }
   & .identity { position: relative; isolation: isolate; }
+  & .candidate-title {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    margin-block: var(--sp-2) var(--sp-4);
+  }
+  & .candidate-title a {
+    flex: none;
+    align-items: flex-end;
+    padding: 0 var(--sp-2) var(--sp-1) 0;
+    white-space: nowrap;
+    text-decoration-skip-ink: none;
+    text-underline-offset: var(--sp-1);
+  }
   & .identity::before {
     content: '';
     position: absolute;
@@ -133,10 +148,12 @@ body:has(.letter) { margin: 0; }
     font: var(--fw-heading) var(--fs-head)/var(--lh-head) var(--font-heading);
     letter-spacing: var(--ls-head);
     width: fit-content;
-    margin-block: var(--sp-2) var(--sp-4);
     word-break: normal;
     text-wrap: balance;
     view-transition-name: company;
+  }
+  @media (width < 720px) {
+    & .identity h2.long-name { font-size: var(--fs-company); }
   }
   & h3 {
     font: var(--fw-strong) var(--fs-lead)/var(--lh-lead) var(--font-body);
