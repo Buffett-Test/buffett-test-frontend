@@ -184,13 +184,13 @@
   --comparison-mean: 2px;
   --hairline: 1px;
   --turn: 480ms;
-  --name-fade: 0.48;
+  --fs-pulse-value: 26px;
   --fs-company: 36px;
   --fs-company-wide: 60px;
   --lh-company: 49.3px;
   --lh-company-wide: 95.7px;
-  --company-scale-x: 0.95;
-  --company-scale-y: 1.15;
+  --company-scale-x: 1;
+  --company-scale-y: 1;
   --ls-company: -0.055em;
   --slide: 200ms;
   --draw: 800ms;

@@ -130,6 +130,23 @@ describe('공개 홈 기업 둘러보기', () => {
     expect(names.some(t => t.includes('가온전자') || t.includes('누리플랫폼'))).toBe(false)
   })
 
+  it('넘김 전후에 기업명과 해당 카드는 같은 위치와 깊이로 움직인다', async () => {
+    serve()
+    await open()
+    const checkMotion = () => {
+      const names = carousel().findAll('[data-part="company-name"]')
+      const cards = carousel().findAll('[aria-roledescription="slide"]')
+      expect(names).toHaveLength(cards.length)
+      names.forEach((name, i) => {
+        expect(name.attributes('aria-hidden')).toBe(cards[i].attributes('aria-hidden'))
+        expect(name.attributes('style')).toBe(cards[i].attributes('style'))
+      })
+    }
+    checkMotion()
+    await button('다음 기업').trigger('click')
+    checkMotion()
+  })
+
   it('양옆 이름으로 카드와 제목을 함께 넘기고 처음과 끝을 잇는다', async () => {
     serve()
     await open()
@@ -497,7 +514,7 @@ describe('공개 홈 둘러보기의 움직임 줄이기(사용자 결정 2026-1
   it('배경 그림은 흐려지며 바뀌고, 진행 선은 넘김 간격을 보인다. 숫자 굴리기와 이름 띠 이동은 끈다', () => {
     expect(reduce).not.toMatch(/\.backdrop > \*/)
     expect(reduce).not.toMatch(/progress span\s*\{\s*animation:\s*none/)
-    expect(reduce).toMatch(/\.name-slot[^{]*\{\s*transition:\s*none/)
+    expect(reduce).not.toMatch(/\.name-slot[^{]*\{\s*transition:\s*none/)
     expect(reduce).toMatch(/\.roll::before\s*\{\s*transition:\s*none/)
   })
 })

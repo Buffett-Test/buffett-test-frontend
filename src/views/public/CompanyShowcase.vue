@@ -87,13 +87,10 @@ async function load() {
   emit('settle', state.value)
 }
 
-// 순환 경계에서도 같은 이름이 옆 칸으로 이동하도록 누적 위치를 키로 쓴다.
-const position = ref(0)
 const nameAt = step => slides.value[(index.value + step + total.value) % total.value].company.name
 
 function go(next) {
   if (!total.value) return
-  position.value += next - index.value
   index.value = (next + total.value) % total.value
   insertWaiting()
 }
@@ -139,6 +136,16 @@ function follow(event) {
 // 누를 때의 작은 떨림(무대 폭의 2% 이하)은 쓸기로 보지 않는다. 포인터는 쓸기가 시작된 뒤에만 붙잡는다
 // (누르자마자 붙잡으면 click이 무대로 가서 카드 링크가 눌리지 않는다)
 const pull = ref(0)
+// 기업명과 카드가 순환 경계와 드래그 중에도 같은 궤적으로 움직인다.
+const motion = computed(() => slides.value.map((_, i) => {
+  const distance = offset(i)
+  const depth = Math.abs(distance)
+  return {
+    'aria-hidden': i === index.value ? undefined : 'true',
+    'data-depth': Math.min(depth, 2),
+    style: { '--offset': distance, '--depth': depth, '--pull': i === index.value ? pull.value : 0, zIndex: 10 - depth },
+  }
+}))
 let startX = null
 let width = 0
 function down(event) {
@@ -231,14 +238,11 @@ onUnmounted(() => {
     <p v-else-if="state === 'empty'" role="status">아직 수집한 기업이 없습니다</p>
 
     <template v-else>
-      <!-- 카드의 원근과 포인터 기울기 밖에서 수평으로만 이동한다. -->
       <div class="company-names" :data-dragging="pull !== 0 || undefined">
         <div class="name-strip">
-          <div v-for="step in total > 1 ? [-2, -1, 0, 1, 2] : [0]" :key="position + step"
-            class="name-slot" :aria-hidden="step ? 'true' : undefined"
-            :style="{ '--step': step + pull, '--chars': nameAt(step).length }">
-            <h2 v-if="!step">{{ nameAt(step) }}</h2>
-            <span v-else>{{ nameAt(step) }}</span>
+          <div v-for="({ company }, i) in slides" :key="company.stockCode"
+            class="slide name-slot" data-part="company-name" v-bind="motion[i]">
+            <component :is="i === index ? 'h2' : 'span'" :style="{ '--chars': company.name.length }">{{ company.name }}</component>
           </div>
         </div>
         <template v-if="total > 1">
@@ -252,9 +256,7 @@ onUnmounted(() => {
         @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="cancel" @lostpointercapture="cancel">
         <div v-for="(slide, i) in slides" :key="slide.company.stockCode" class="slide"
           aria-roledescription="slide" :aria-label="`${i + 1} / ${total}`"
-          :aria-current="i === index ? 'true' : undefined" :aria-hidden="i === index ? undefined : 'true'"
-          :data-depth="Math.min(Math.abs(offset(i)), 2)"
-          :style="{ '--offset': offset(i), '--depth': Math.abs(offset(i)), '--pull': i === index ? pull : 0, zIndex: 10 - Math.abs(offset(i)) }">
+          :aria-current="i === index ? 'true' : undefined" v-bind="motion[i]">
           <RouterLink data-part="card" class="cover" :data-tone="tones[i % tones.length]" :aria-label="slide.company.name + ' 기업 자료 보기'"
             :to="'/companies/' + slide.company.stockCode" :tabindex="i === index ? undefined : -1" draggable="false"
             :style="i === index && lean ? { '--lean-x': lean.x, '--lean-y': lean.y } : undefined"
