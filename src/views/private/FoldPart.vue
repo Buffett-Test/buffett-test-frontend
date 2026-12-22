@@ -9,12 +9,8 @@ const open = defineModel('open', { type: Boolean, default: false })
     <button type="button" class="notes-toggle" :aria-expanded="open" :aria-controls="bodyId" @click="open = !open">
       <span>{{ title }}</span>
       <span class="notes-line" aria-hidden="true"></span>
-      <span class="notes-label">{{ open ? '접기' : '펼치기' }}</span>
-      <svg class="notes-mark" viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="10" cy="10" r="9" />
-        <path d="M5.5 10h9" />
-        <path class="notes-stem" d="M10 5.5v9" />
-      </svg>
+      <!-- 두 글을 한 칸에 겹쳐 넓은 쪽 폭으로 고정: 글자 수가 바뀌어도 괘선 길이가 같다(사용자 요청 2026-12-22) -->
+      <span class="notes-label"><span :data-on="!open">펼치기</span><span :data-on="open">접기</span></span>
     </button>
   </h3>
   <div :id="bodyId" class="notes-body" :data-open="open" :inert="open ? undefined : ''">

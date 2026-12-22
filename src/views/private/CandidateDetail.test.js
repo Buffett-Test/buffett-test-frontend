@@ -1,5 +1,5 @@
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import CandidateDetail from './CandidateDetail.vue'
 
 const candidate = {
@@ -140,7 +140,7 @@ describe('후보 상세', () => {
     expect(wrapper.text()).not.toContain('[005930/E02]')
     expect(wrapper.text()).toContain('[000660/E01]')
     // 명세 1-4 ②: 응답 태그 순서(E02 E01)와 관계없이 작은 번호부터
-    const note = wrapper.get('[role=img][aria-label^="근거"]')
+    const note = wrapper.get('[role=group][aria-label^="근거"]')
     expect(note.text()).toBe('1,2')
     expect(note.attributes('aria-label')).toBe('근거 E01, E02')
   })
@@ -166,7 +166,7 @@ describe('후보 상세', () => {
     expect(text).not.toContain(`[${companyId}/E01]`)
     expect(text).not.toContain(`[${companyId}/E02]`)
     for (const tag of untouched) expect(text).toContain(tag)
-    expect(wrapper.get('[role=img][aria-label="근거 E01, E02"]').text()).toBe('1,2')
+    expect(wrapper.get('[role=group][aria-label="근거 E01, E02"]').text()).toBe('1,2')
     expect(text).toContain('1 E01 연결 재무')
     expect(text).toContain('2 E02 부문 정보')
     expect(text).not.toContain('3 E16 시세')
@@ -224,14 +224,18 @@ describe('주석 · 근거 접기 (사용자 요청 2026-12-22)', () => {
     const page = show(tab)
     const toggle = page.get('button[aria-controls="candidate-notes"]')
     const body = page.get('#candidate-notes')
-    expect(toggle.text()).toMatch(/주석 · 근거.*펼치기/)
+    expect(toggle.text()).toMatch(/^주석 · 근거/)
+    expect(toggle.get('[data-on=true]').text()).toBe('펼치기')
+    expect(toggle.find('svg').exists()).toBe(false)
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(body.attributes('inert')).toBeDefined()
     expect(body.attributes('data-open')).toBe('false')
 
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(toggle.text()).toContain('접기')
+    expect(toggle.get('[data-on=true]').text()).toBe('접기')
+    // 두 글은 한 칸에 겹쳐 두고 안 쓰는 쪽만 숨겨, 글자 수가 바뀌어도 괘선 길이가 같다
+    expect(toggle.findAll('.notes-label > span').map(s => s.text())).toEqual(['펼치기', '접기'])
     expect(body.attributes('inert')).toBeUndefined()
     expect(body.text()).toContain('연결 재무')
 
@@ -245,7 +249,8 @@ describe('주석 · 근거 접기 (사용자 요청 2026-12-22)', () => {
     const notes = page.get('button[aria-controls="candidate-notes"]')
     const toggle = page.get('button[aria-controls="candidate-sources"]')
     const body = page.get('#candidate-sources')
-    expect(toggle.text()).toMatch(/출처.*펼치기/)
+    expect(toggle.text()).toMatch(/^출처/)
+    expect(toggle.get('[data-on=true]').text()).toBe('펼치기')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     expect(body.attributes('inert')).toBeDefined()
     expect(body.text()).toContain('원문 보기')
@@ -265,5 +270,45 @@ describe('주석 · 근거 접기 (사용자 요청 2026-12-22)', () => {
 
   it('지표 탭에는 출처 머리가 없다', () => {
     expect(show('metrics').find('#candidate-sources').exists()).toBe(false)
+  })
+})
+
+describe('각주 누르면 주석·출처로 이동 (A와 협의, 사용자 요청 2026-12-22)', () => {
+  const pages = []
+  const attach = tab => {
+    const page = mount(CandidateDetail, { props: { candidate, tab }, attachTo: document.body, global: { stubs: { RouterLink: RouterLinkStub } } })
+    pages.push(page)
+    return page
+  }
+  const scrolled = []
+  Element.prototype.scrollIntoView = function () { scrolled.push(this.id) }
+  afterEach(() => { pages.splice(0).forEach(p => p.unmount()); scrolled.length = 0 })
+
+  it.each(['metrics', 'evidence'])('%s 탭: 각주 번호마다 버튼이고, 누르면 주석 · 근거를 펴고 그 주석으로 옮겨 간다', async tab => {
+    const page = attach(tab)
+    const jumps = page.get('[role=group][aria-label="근거 E01, E02"]').findAll('button')
+    expect(jumps.map(b => b.text())).toEqual(['1', '2'])
+    expect(jumps.map(b => b.attributes('aria-label'))).toEqual(['근거 1 E01 주석으로 이동', '근거 2 E02 주석으로 이동'])
+    expect(page.find('sup a').exists()).toBe(false)
+
+    await jumps[1].trigger('click')
+    await vi.waitFor(() => expect(scrolled).toEqual(['candidate-note-E02']))
+    expect(page.get('button[aria-controls="candidate-notes"]').attributes('aria-expanded')).toBe('true')
+    expect(document.activeElement.id).toBe('candidate-note-E02')
+  })
+
+  it('근거 탭: 주석의 연결 출처를 누르면 출처를 펴고 그 출처로 옮겨 간다. 출처 목록에 없는 ID는 글자로 남는다', async () => {
+    const page = attach('evidence')
+    const notes = page.get('#candidate-notes')
+    const links = notes.findAll('button')
+    expect(links.map(b => b.text())).toEqual(['S1'])
+    expect(links[0].attributes('aria-label')).toBe('출처 S1으로 이동')
+    expect(notes.text()).toContain('S3')
+
+    await page.get('button[aria-controls="candidate-notes"]').trigger('click')
+    await links[0].trigger('click')
+    await vi.waitFor(() => expect(scrolled).toEqual(['candidate-source-S1']))
+    expect(page.get('button[aria-controls="candidate-sources"]').attributes('aria-expanded')).toBe('true')
+    expect(document.activeElement.id).toBe('candidate-source-S1')
   })
 })
