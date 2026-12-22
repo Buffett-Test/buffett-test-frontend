@@ -1,8 +1,9 @@
 <script setup>
-import { computed, onUnmounted } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { period } from '../../utils/format.js'
 import RelativeChart from './RelativeChart.vue'
 import MetricComparison from './MetricComparison.vue'
+import FoldPart from './FoldPart.vue'
 
 const observer = typeof IntersectionObserver === 'function' && new IntersectionObserver(entries => {
   for (const entry of entries) {
@@ -18,6 +19,9 @@ const vDraw = {
 onUnmounted(() => observer && observer.disconnect())
 
 const props = defineProps({ candidate: Object, tab: String })
+// 주석 · 근거와 출처는 처음엔 접혀 있고 머리를 눌러 편다(사용자 결정 2026-12-22). 탭을 오가도 상태 유지
+const notesOpen = ref(false)
+const sourcesOpen = ref(false)
 const chapters = [
   ['priceBasis', '가격'], ['businessBasis', '사업'],
   ['keyRisks', '위험'], ['nextChecks', '확인 조건'],
@@ -98,32 +102,34 @@ const visibleNotes = computed(() => props.tab === 'metrics'
   <RelativeChart v-if="tab === 'metrics' && candidate.relativeChart" :chart="candidate.relativeChart" v-draw />
   <section v-if="visibleNotes.length" class="part">
     <div class="column">
-      <h3 class="rule">주석 · 근거</h3>
-      <article v-for="n in visibleNotes" :key="n.id">
-        <h4><span class="mono"><b>{{ n.number }}</b> {{ n.id }}</span> {{ n.source }}</h4>
-        <template v-if="tab === 'evidence'">
-          <div class="meta">가용 시점 · {{ n.availability }}</div>
-          <div class="meta">기간·단위 · {{ n.periodUnit }}</div>
+      <FoldPart v-model:open="notesOpen" title="주석 · 근거" body-id="candidate-notes">
+        <article v-for="n in visibleNotes" :key="n.id">
+          <h4><span class="mono"><b>{{ n.number }}</b> {{ n.id }}</span> {{ n.source }}</h4>
+          <template v-if="tab === 'evidence'">
+            <div class="meta">가용 시점 · {{ n.availability }}</div>
+            <div class="meta">기간·단위 · {{ n.periodUnit }}</div>
             <div class="meta">연결 출처 · <span class="mono">{{ n.sourceIds?.join(' · ') || '-' }}</span></div>
-          <blockquote>{{ n.excerpt }}</blockquote>
-        </template>
-      </article>
+            <blockquote>{{ n.excerpt }}</blockquote>
+          </template>
+        </article>
+      </FoldPart>
     </div>
   </section>
   <section v-if="tab === 'evidence'" class="part">
     <div class="column">
-      <h3 class="rule">출처</h3>
-      <article v-for="s in candidate.sources" :key="s.sourceId">
-        <h4><span class="mono">{{ s.sourceId }}</span> {{ kinds[s.kind] ?? s.kind }}</h4>
-        <div class="meta">
-          <span v-if="s.reportType">{{ types[s.reportType] ?? s.reportType }} · </span>
-          <span v-if="s.periodEnd">{{ s.periodEnd }} 기준 </span>
-          <span v-if="s.publishedAt">· {{ s.publishedAt }} 접수</span>
-          <span v-if="s.observationDate">{{ s.observationDate }} 관측</span>
-        </div>
-        <a v-if="/^https?:\/\//i.test(s.url)" :href="s.url" target="_blank" rel="noopener noreferrer"
-          :aria-label="s.sourceId + ' 원문 보기, 새 탭'">원문 보기 ↗</a>
-      </article>
+      <FoldPart v-model:open="sourcesOpen" title="출처" body-id="candidate-sources">
+        <article v-for="s in candidate.sources" :key="s.sourceId">
+          <h4><span class="mono">{{ s.sourceId }}</span> {{ kinds[s.kind] ?? s.kind }}</h4>
+          <div class="meta">
+            <span v-if="s.reportType">{{ types[s.reportType] ?? s.reportType }} · </span>
+            <span v-if="s.periodEnd">{{ s.periodEnd }} 기준 </span>
+            <span v-if="s.publishedAt">· {{ s.publishedAt }} 접수</span>
+            <span v-if="s.observationDate">{{ s.observationDate }} 관측</span>
+          </div>
+          <a v-if="/^https?:\/\//i.test(s.url)" :href="s.url" target="_blank" rel="noopener noreferrer"
+            :aria-label="s.sourceId + ' 원문 보기, 새 탭'">원문 보기 ↗</a>
+        </article>
+      </FoldPart>
     </div>
   </section>
 </template>

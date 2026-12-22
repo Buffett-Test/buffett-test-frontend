@@ -169,6 +169,18 @@ body:has(.letter) { margin: 0; }
   & .metric { padding-block: var(--sp-3); }
   & .metric .meta, & .metric .comparison .mono { font-size: var(--fs-metric-note); }
   & h4 { font-size: var(--fs-body); margin-bottom: var(--sp-2); }
+  /* 주석 · 근거와 출처 접기(FoldPart.vue, 사용자 요청 2026-12-22): 괘선 머리 전체가 누름 영역, 끝에 원 안 ＋/− 잉크 표시 */
+  & .notes-head { margin-bottom: 0; }
+  & .notes-toggle { display: flex; align-items: center; gap: var(--sp-3); width: 100%; text-align: left; }
+  & .notes-line { flex: 1; border-top: var(--rule-strong); }
+  & .notes-label { color: var(--ink-2); }
+  & .notes-mark { flex: none; width: var(--sp-4); fill: none; stroke: currentColor; stroke-width: calc(1.4 * var(--hairline)); stroke-linecap: round; }
+  & .notes-stem { transform-origin: center; transform-box: fill-box; }
+  & .notes-toggle[aria-expanded=true] .notes-stem { transform: scaleY(0); }
+  & .notes-toggle:hover .notes-line { border-top-width: calc(2 * var(--hairline)); }
+  & .notes-body { display: grid; grid-template-rows: 1fr; }
+  & .notes-body > div { min-height: 0; overflow: hidden; }
+  & .notes-body[data-open=false] { grid-template-rows: 0fr; visibility: hidden; }
   & blockquote { border-left: var(--tab-rule) solid var(--ink); padding-left: var(--sp-3); margin-top: var(--sp-3); }
   & a { display: inline-flex; align-items: center; min-height: var(--min-target); }
   & .amount { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); font-size: var(--fs-meta); }
@@ -248,6 +260,9 @@ body:has(.letter) { margin: 0; }
   .letter .draw [data-part=digit-strip]::before {
     content: '0\A 3\A 6\A 9';
   }
+  .letter .notes-stem { transition: transform var(--slide) var(--curve); }
+  .letter .notes-body { transition: grid-template-rows var(--turn) var(--curve), visibility 0s; }
+  .letter .notes-body[data-open=false] { transition: grid-template-rows var(--turn) var(--curve), visibility 0s var(--turn); }
   .letter .draw .comparison i { animation: extend-bar var(--draw) var(--curve) calc(var(--row) * var(--roll-step) * 2) backwards; }
   ::view-transition-group(*) { animation-duration: var(--turn); animation-timing-function: var(--curve); }
   ::view-transition-group(company) { z-index: 2; }
