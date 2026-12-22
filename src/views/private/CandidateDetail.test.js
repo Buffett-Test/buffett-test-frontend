@@ -218,3 +218,52 @@ describe('장 본문 글꼴 (사용자 결정 2026-12-16)', () => {
     }
   })
 })
+
+describe('주석 · 근거 접기 (사용자 요청 2026-12-22)', () => {
+  it.each(['metrics', 'evidence'])('%s 탭에서 처음엔 접혀 있고, 머리를 누르면 폈다 다시 접는다', async tab => {
+    const page = show(tab)
+    const toggle = page.get('button[aria-controls="candidate-notes"]')
+    const body = page.get('#candidate-notes')
+    expect(toggle.text()).toMatch(/주석 · 근거.*펼치기/)
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(body.attributes('inert')).toBeDefined()
+    expect(body.attributes('data-open')).toBe('false')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(toggle.text()).toContain('접기')
+    expect(body.attributes('inert')).toBeUndefined()
+    expect(body.text()).toContain('연결 재무')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(body.attributes('inert')).toBeDefined()
+  })
+
+  it('근거 탭의 출처도 처음엔 접혀 있고 주석과 따로 펴고 접는다', async () => {
+    const page = show('evidence')
+    const notes = page.get('button[aria-controls="candidate-notes"]')
+    const toggle = page.get('button[aria-controls="candidate-sources"]')
+    const body = page.get('#candidate-sources')
+    expect(toggle.text()).toMatch(/출처.*펼치기/)
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(body.attributes('inert')).toBeDefined()
+    expect(body.text()).toContain('원문 보기')
+    expect(page.find('#candidate-notes').text()).not.toContain('원문 보기')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(body.attributes('inert')).toBeUndefined()
+    expect(notes.attributes('aria-expanded')).toBe('false')
+
+    await notes.trigger('click')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(body.attributes('inert')).toBeDefined()
+    expect(notes.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('지표 탭에는 출처 머리가 없다', () => {
+    expect(show('metrics').find('#candidate-sources').exists()).toBe(false)
+  })
+})
