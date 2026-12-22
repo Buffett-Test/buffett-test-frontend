@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onUnmounted, ref } from 'vue'
 import { period } from '../../utils/format.js'
 import RelativeChart from './RelativeChart.vue'
 import MetricComparison from './MetricComparison.vue'
@@ -47,6 +47,24 @@ const sections = computed(() => {
     return { title, body, references: references.sort((a, b) => a.number - b.number) }
   })
 })
+// 각주 번호·연결 출처를 누르면 접힌 칸을 펴고 그 항목으로 옮겨 간다(A와 협의, 사용자 요청 2026-12-22).
+// 상세는 URL 해시로 열리므로 앵커(#) 대신 버튼으로 옮긴다
+const sourceIds = computed(() => new Set(props.candidate.sources?.map(s => s.sourceId)))
+const folds = { notes: notesOpen, sources: sourcesOpen }
+async function jump(fold, id) {
+  const closed = !folds[fold].value
+  folds[fold].value = true
+  await nextTick()
+  const target = document.getElementById(id)
+  if (!target) return
+  // 접혀 있던 칸은 다 펼쳐진 뒤 옮긴다(펼치는 도중엔 문서가 짧아 끝까지 못 내려감)
+  const body = document.getElementById('candidate-' + fold)
+  const wait = closed && body ? Math.max(0, ...getComputedStyle(body).transitionDuration.split(',').map(parseFloat)) : 0
+  if (wait) await new Promise(done => setTimeout(done, wait * 1000))
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  target.focus({ preventScroll: true })
+}
 const visibleNotes = computed(() => props.tab === 'metrics'
   ? notes.value.filter(n => sections.value[0].references.includes(n))
   : notes.value)
@@ -69,7 +87,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
     <div class="column">
       <h3 v-if="i"><span class="figure">{{ i }}</span> {{ title }}</h3>
       <h3 v-else class="rule">{{ title }}</h3>
-      <p class="grounds">{{ body }}<sup v-if="references.length" role="img" :aria-label="'근거 ' + references.map(n => n.id).join(', ')">{{ references.map(n => n.number).join(',') }}</sup></p>
+      <p class="grounds">{{ body }}<sup v-if="references.length" role="group" :aria-label="'근거 ' + references.map(n => n.id).join(', ')"><template v-for="(n, k) in references" :key="n.id"><span v-if="k" aria-hidden="true">,</span><button type="button" class="jump" :aria-label="'근거 ' + n.number + ' ' + n.id + ' 주석으로 이동'" @click="jump('notes', 'candidate-note-' + n.id)">{{ n.number }}</button></template></sup></p>
     </div>
   </section>
   <section v-if="tab === 'metrics'" class="part">
@@ -103,12 +121,12 @@ const visibleNotes = computed(() => props.tab === 'metrics'
   <section v-if="visibleNotes.length" class="part">
     <div class="column">
       <FoldPart v-model:open="notesOpen" title="주석 · 근거" body-id="candidate-notes">
-        <article v-for="n in visibleNotes" :key="n.id">
+        <article v-for="n in visibleNotes" :id="'candidate-note-' + n.id" :key="n.id" tabindex="-1">
           <h4><span class="mono"><b>{{ n.number }}</b> {{ n.id }}</span> {{ n.source }}</h4>
           <template v-if="tab === 'evidence'">
             <div class="meta">가용 시점 · {{ n.availability }}</div>
             <div class="meta">기간·단위 · {{ n.periodUnit }}</div>
-            <div class="meta">연결 출처 · <span class="mono">{{ n.sourceIds?.join(' · ') || '-' }}</span></div>
+            <div class="meta">연결 출처 · <span class="mono"><template v-for="(id, k) in n.sourceIds" :key="id">{{ k ? ' · ' : '' }}<button v-if="sourceIds.has(id)" type="button" class="jump" :aria-label="'출처 ' + id + '으로 이동'" @click="jump('sources', 'candidate-source-' + id)">{{ id }}</button><template v-else>{{ id }}</template></template>{{ n.sourceIds?.length ? '' : '-' }}</span></div>
             <blockquote>{{ n.excerpt }}</blockquote>
           </template>
         </article>
@@ -118,7 +136,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
   <section v-if="tab === 'evidence'" class="part">
     <div class="column">
       <FoldPart v-model:open="sourcesOpen" title="출처" body-id="candidate-sources">
-        <article v-for="s in candidate.sources" :key="s.sourceId">
+        <article v-for="s in candidate.sources" :id="'candidate-source-' + s.sourceId" :key="s.sourceId" tabindex="-1">
           <h4><span class="mono">{{ s.sourceId }}</span> {{ kinds[s.kind] ?? s.kind }}</h4>
           <div class="meta">
             <span v-if="s.reportType">{{ types[s.reportType] ?? s.reportType }} · </span>
