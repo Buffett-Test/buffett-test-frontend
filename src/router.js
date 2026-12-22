@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { openFresh } from './utils/openFresh.js'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -15,7 +16,21 @@ const router = createRouter({
   ],
 })
 
+// 배포 전에 열어 둔 화면은 이름이 바뀐 파일을 받지 못해 눌러도 반응이 없다. 가려던 주소를 한 번만 새로 연다.
+// 주소에 리포트 토큰이 있을 수 있어 저장소에는 시도했다는 표시만 남긴다.
+const RETRIED = 'fresh-load'
+router.onError((_, to) => {
+  try {
+    if (sessionStorage.getItem(RETRIED)) return
+    sessionStorage.setItem(RETRIED, '1')
+  } catch {
+    return // 표시를 남길 수 없으면 끝없이 새로 열 수 있다
+  }
+  openFresh(to.fullPath)
+})
+
 router.afterEach(to => {
+  try { sessionStorage.removeItem(RETRIED) } catch { /* 저장소를 쓸 수 없는 브라우저 */ }
   const robots = document.querySelector('meta[name="robots"]')
   if (to.name !== 'report') robots?.remove()
   else if (!robots) {
