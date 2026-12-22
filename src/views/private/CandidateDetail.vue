@@ -60,7 +60,13 @@ async function jump(fold, id) {
   // 접혀 있던 칸은 다 펼쳐진 뒤 옮긴다(펼치는 도중엔 문서가 짧아 끝까지 못 내려감)
   const body = document.getElementById('candidate-' + fold)
   const wait = closed && body ? Math.max(0, ...getComputedStyle(body).transitionDuration.split(',').map(parseFloat)) : 0
-  if (wait) await new Promise(done => setTimeout(done, wait * 1000))
+  // 전환 시작이 늦을 수 있어 시간 대신 끝 이벤트를 기다린다. 이벤트가 없으면 두 배 시간 뒤 옮긴다
+  if (wait) await new Promise(done => {
+    const end = e => { if (e.target === body && e.propertyName === 'grid-template-rows') finish() }
+    const finish = () => { body.removeEventListener('transitionend', end); done() }
+    body.addEventListener('transitionend', end)
+    setTimeout(finish, wait * 2000)
+  })
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   target.focus({ preventScroll: true })
@@ -126,7 +132,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
           <template v-if="tab === 'evidence'">
             <div class="meta">가용 시점 · {{ n.availability }}</div>
             <div class="meta">기간·단위 · {{ n.periodUnit }}</div>
-            <div class="meta">연결 출처 · <span class="mono"><template v-for="(id, k) in n.sourceIds" :key="id">{{ k ? ' · ' : '' }}<button v-if="sourceIds.has(id)" type="button" class="jump" :aria-label="'출처 ' + id + '으로 이동'" @click="jump('sources', 'candidate-source-' + id)">{{ id }}</button><template v-else>{{ id }}</template></template>{{ n.sourceIds?.length ? '' : '-' }}</span></div>
+            <div class="meta">연결 출처 · <span class="mono"><template v-for="(id, k) in n.sourceIds" :key="id"><span v-if="k" class="sep">·</span><button v-if="sourceIds.has(id)" type="button" class="jump" :aria-label="'출처 ' + id + '으로 이동'" @click="jump('sources', 'candidate-source-' + id)">{{ id }}</button><template v-else>{{ id }}</template></template>{{ n.sourceIds?.length ? '' : '-' }}</span></div>
             <blockquote>{{ n.excerpt }}</blockquote>
           </template>
         </article>
