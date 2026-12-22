@@ -107,23 +107,39 @@ body:has(.appendix) { margin: 0; }
   & .issue { font: var(--fs-lead)/var(--lh-lead) var(--font-title); letter-spacing: var(--ls-lead); color: var(--ink); font-variant-numeric: tabular-nums; }
   /* 날짜 눈금자(사용자 결정 2026-12-17). 눈금 구역(누름 높이) 아래에 달 이름 한 줄, 그 위를 막대가 덮는다.
      손잡이(바늘)는 양끝에서 제 폭의 절반만큼 안쪽에 서므로 눈금도 같은 만큼 들여 자리를 맞춘다 */
-  & .board { --needle: var(--sp-4); position: relative; margin-top: var(--sp-1); }
+  & .board {
+    --needle: var(--sp-4);
+    --axis: calc(var(--min-target) / 2 + var(--sp-1));
+    position: relative;
+    margin-top: var(--sp-1);
+  }
   & .scale {
     position: relative;
     height: calc(var(--min-target) + 1lh);
     margin-inline: calc(var(--needle) / 2);
     color: var(--ink-2);
   }
-  /* 지나온 쪽은 굵은 선, 남은 쪽은 실선 */
-  & .scale::before, & .scale::after { content: ''; position: absolute; top: var(--min-target); left: 0; }
+  /* 가로선과 월 눈금, 손잡이의 중심을 맞춘다. */
+  & .scale::before, & .scale::after {
+    content: '';
+    position: absolute;
+    top: var(--axis);
+    left: 0;
+    transform: translateY(-50%);
+  }
   & .scale::before { right: 0; border-top: var(--rule); }
   & .scale::after { width: var(--at); border-top: var(--tab-rule) solid var(--ink); }
-  & .mark, & .peek { position: absolute; bottom: 1lh; border-left: var(--rule); }
-  & .mark { height: var(--sp-2); }
-  & .mark.month { height: var(--sp-4); border-left: var(--rule-strong); }
-  & .mark span { position: absolute; top: 100%; left: 0; display: none; transform: translateX(-50%); white-space: nowrap; }
+  & .mark {
+    position: absolute;
+    top: var(--axis);
+    transform: translateY(-50%);
+    height: var(--sp-2);
+    border-left: var(--rule);
+  }
+  & .mark.month { height: var(--sp-4); }
+  & .mark span { display: none; position: absolute; top: 100%; margin-top: var(--sp-2); left: 0; transform: translateX(-50%); white-space: nowrap; }
   & .mark.quarter span { display: block; }
-  & .peek { height: var(--min-target); border-left: var(--rule-dot); }
+  & .peek { position: absolute; bottom: 1lh; height: var(--min-target); border-left: var(--rule-dot); }
   & .board input[type=range] {
     appearance: none;
     position: absolute;
@@ -139,13 +155,12 @@ body:has(.appendix) { margin: 0; }
   }
   & .board input::-webkit-slider-runnable-track { height: 100%; }
   & .board input::-moz-range-track { height: 100%; background: none; }
-  /* 잉크 바늘: 세모 머리에서 눈금 선(전체 높이의 65%)까지 내려오는 침 */
   & .board input::-webkit-slider-thumb {
     appearance: none;
     width: var(--needle);
     height: 100%;
     background: var(--ink);
-    clip-path: polygon(0 0, 100% 0, 100% 8%, 55% 24%, 55% 65%, 45% 65%, 45% 24%, 0 8%);
+    clip-path: circle(calc(var(--sp-3) / 2) at 50% var(--axis));
   }
   & .board input::-moz-range-thumb {
     width: var(--needle);
@@ -153,7 +168,7 @@ body:has(.appendix) { margin: 0; }
     border: 0;
     border-radius: 0;
     background: var(--ink);
-    clip-path: polygon(0 0, 100% 0, 100% 8%, 55% 24%, 55% 65%, 45% 65%, 45% 24%, 0 8%);
+    clip-path: circle(calc(var(--sp-3) / 2) at 50% var(--axis));
   }
   & .dateline + .figures { border-top: 0; }
   & .headline .roll::before {
@@ -585,7 +600,7 @@ body:has(.appendix) { margin: 0; }
     & section:last-child:nth-child(odd) { grid-column: span 2; }
     & h1 { font-size: var(--fs-display); }
     & .issue { font-size: var(--fs-metric); }
-    & .mark span { display: block; }
+    & .mark.month span { display: block; }
   }
 }
 /* 자동 넘김 진행 선: --dwell 동안 0 → 100% */

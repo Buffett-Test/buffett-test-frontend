@@ -25,12 +25,13 @@ describe('시장 흐름 날짜 계산(그날의 지표판, 사용자 결정 2026
     expect(boardDays(series)).toEqual(['2026-09-01', '2026-09-03', '2026-10-01', '2026-10-15', '2026-11-01'])
   })
 
-  it('눈금: 달이 바뀌는 첫 날은 이름 있는 긴 눈금(1월은 연도), 주가 바뀌는 첫 날은 짧은 눈금', () => {
+  it('월 눈금 사이에만 짧은 눈금을 두 개씩 등간격으로 둔다', () => {
     // 2025-12-29 월 · 30 화 · 2026-01-01 목 · 02 금 · 05 월 · 06 화 · 02-02 월
     const days = ['2025-12-29', '2025-12-30', '2026-01-01', '2026-01-02', '2026-01-05', '2026-01-06', '2026-02-02']
     expect(scaleMarks(days)).toEqual([
       { at: 2, label: '2026년', quarter: true },
-      { at: 4, label: null, quarter: false },
+      { at: 2 + 4 / 3, label: null, quarter: false },
+      { at: 2 + 8 / 3, label: null, quarter: false },
       { at: 6, label: '2월', quarter: false },
     ])
     expect(scaleMarks(['2026-04-01', '2026-04-02'])).toEqual([{ at: 0, label: '4월', quarter: true }])
