@@ -130,7 +130,7 @@ describe('날짜 눈금자(사용자 결정 2026-12-17)', () => {
   it('달 이름과 눈금을 막대와 같은 자리에 두고 화면 읽기에서는 막대만 읽힌다', async () => {
     await open()
     expect(page.get('[data-part=scale]').attributes('aria-hidden')).toBe('true')
-    expect(marks().map(m => m.text()).filter(Boolean)).toEqual(['9월', '10월', '11월'])
+    expect(marks().map(m => m.text())).toEqual(['9월', '', '', '10월', '', '', '11월'])
     expect(marks().find(m => m.text() === '10월').attributes('style')).toContain('25%') // 5일 중 둘째 = 1/4
   })
 

@@ -51,7 +51,7 @@ function latestTime() {
 <template>
   <div v-if="days.length" data-part="dateline" class="dateline">
     <p><span class="issue">{{ longDate(days[position]) }}자</span> <span>한국은행 ECOS</span></p>
-    <!-- 측량 도구의 눈금자: 주마다 짧은 눈금, 달마다 긴 눈금과 이름. 바늘은 input range의 손잡이다 -->
+    <!-- 월 사이의 짧은 눈금은 표시 전용이고 선택 단위는 관측일이다. -->
     <div v-if="days.length > 1" class="board" :style="{ '--at': place(position) }">
       <div data-part="scale" class="scale" aria-hidden="true">
         <span v-for="mark in marks" :key="mark.at" data-part="mark" class="mark"

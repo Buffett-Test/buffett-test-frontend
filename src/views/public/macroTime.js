@@ -27,17 +27,22 @@ export function boardDays(series) {
   return [...new Set(lists.flat())].filter(d => d >= from).sort()
 }
 
-/** 날짜 눈금자의 눈금. at은 지면 날짜 목록에서의 위치(막대와 같은 자리).
- *  달이 시작하는 날은 이름 있는 긴 눈금(1월은 연도를 적는다), 그 밖에 주가 바뀌는 첫 날은 짧은 눈금 */
+/** 월 눈금은 관측일 위치에 두고, 그 사이를 표시용 눈금으로 3등분한다. */
 export function scaleMarks(days) {
-  const week = d => Math.floor((Date.parse(d) / 864e5 + 3) / 7) // 1970-01-01은 목요일, 월요일에 넘어간다
-  return days.flatMap((day, at) => {
+  const marks = []
+  days.forEach((day, at) => {
     const before = days[at - 1]
-    const [year, month, date] = day.split('-').map(Number)
-    if (before ? before.slice(0, 7) !== day.slice(0, 7) : date === 1)
-      return [{ at, label: month === 1 ? year + '년' : month + '월', quarter: month % 3 === 1 }]
-    return before && week(before) !== week(day) ? [{ at, label: null, quarter: false }] : []
+    if (before ? before.slice(0, 7) === day.slice(0, 7) : !day.endsWith('-01')) return
+    const previous = marks.at(-1)
+    if (previous) {
+      const step = (at - previous.at) / 3
+      marks.push({ at: previous.at + step, label: null, quarter: false },
+        { at: previous.at + 2 * step, label: null, quarter: false })
+    }
+    const [year, month] = day.split('-').map(Number)
+    marks.push({ at, label: month === 1 ? year + '년' : month + '월', quarter: month % 3 === 1 })
   })
+  return marks
 }
 
 /** 2026-04-05 → 2026년 4월 5일 */
