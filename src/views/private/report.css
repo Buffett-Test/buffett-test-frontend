@@ -184,6 +184,8 @@ body:has(.letter) { margin: 0; }
   /* 각주 번호·연결 출처 이동 버튼(A와 협의, 사용자 요청 2026-12-22). 누름 영역은 글자 크기에 맞춘다(44px 예외, 사용자 결정 2026-12-22) */
   & .jump { display: inline-block; min-height: 0; font: inherit; line-height: 1; vertical-align: baseline; }
   & .meta .jump { text-decoration: underline; text-underline-offset: var(--sp-1); }
+  /* 연결 출처 여러 개의 구분점: 고정폭 공백(1ch)의 반만 띄운다(사용자 요청 2026-12-22) */
+  & .meta .sep { margin-inline: 0.5ch; }
   & article[id] { scroll-margin-top: calc(var(--section-height) + var(--read-step)); }
   & article[id]:focus-visible { outline-offset: var(--sp-1); }
   & a { display: inline-flex; align-items: center; min-height: var(--min-target); }
