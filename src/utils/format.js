@@ -29,6 +29,13 @@ export function period(value) {
   return fy ? `${fy[1]}년 사업연도` : value
 }
 
+/** FCF_YIELD → FCF 수익률. 그 밖의 지표는 이름 그대로 */
+export const metricName = metric => metric.name === 'FCF_YIELD' ? 'FCF 수익률' : metric.name
+
+/** 연결 FCF에는 비지배주주 몫이 섞여 있어 이름 뒤에 밝힌다(B09-01). 산출 불가는 기존 이름 그대로 */
+export const metricBasis = metric => metric.name === 'FCF_YIELD' && metric.valueType !== 'NOT_AVAILABLE'
+  && metric.scope?.startsWith('연결') ? '(연결 기준)' : ''
+
 const decimal = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 export function amount(value) {
