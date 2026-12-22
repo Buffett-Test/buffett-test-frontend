@@ -126,6 +126,34 @@ describe('지표별 비교 막대', () => {
   })
 })
 
+describe('FCF 수익률의 연결 기준 표시 (B09-01)', () => {
+  const comparison = { statistic: 'MEDIAN', market: { label: '코스피', value: 5.1, count: 158 }, sector: null }
+  const fcf = { name: 'FCF_YIELD', value: 14.1, unit: '%', period: 'FY2025', scope: '연결', valueType: 'PROVIDED', method: '계산식', comparison }
+  const render = changes => renderDetail({ candidate: { ...candidate, metrics: [{ ...fcf, ...changes }] }, tab: 'metrics' })
+
+  it('범위가 연결이면 지표 이름과 비교 막대 이름에 연결 기준을 붙이고 범위 줄은 그대로 둔다', () => {
+    const page = render()
+    expect(page.text()).toContain('FCF 수익률(연결 기준)')
+    expect(page.text()).toContain('2025년 사업연도 · 연결')
+    expect(page.find('[role=group][aria-label="FCF 수익률(연결 기준) 비교"]').exists()).toBe(true)
+  })
+
+  it.each([
+    ['별도', { scope: '별도' }],
+    ['범위 없음', { scope: null }],
+    ['산출 불가', { value: null, scope: null, valueType: 'NOT_AVAILABLE' }],
+    ['산출 불가인데 범위가 연결', { value: null, valueType: 'NOT_AVAILABLE' }],
+  ])('%s이면 기존 이름을 쓴다', (_, changes) => {
+    const text = render(changes).text()
+    expect(text).toContain('FCF 수익률')
+    expect(text).not.toContain('연결 기준')
+  })
+
+  it('다른 지표는 범위가 연결이어도 이름을 바꾸지 않는다', () => {
+    expect(render({ name: 'PER', scope: '연결 지배주주' }).text()).not.toContain('연결 기준')
+  })
+})
+
 describe('후보 상세', () => {
   it('당시 지표에 값·기간·범위·계산 방법을 모두 보이고, 산출 불가는 값 대신 사유를 보인다 (A05 §4)', () => {
     const text = show('metrics').text()

@@ -191,6 +191,8 @@ body:has(.letter) { margin: 0; }
   & a { display: inline-flex; align-items: center; min-height: var(--min-target); }
   & .amount { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); font-size: var(--fs-meta); }
   & .amount .figure { font-size: var(--fs-metric); }
+  /* 원에 다 들어가지 않는 이름의 뒷부분. 읽는 순서는 이름 바로 뒤, 자리는 원과 값 아래 줄 */
+  & .amount .basis { order: 1; flex-basis: 100%; }
   & .circle {
     flex: none;
     width: var(--metric-compact);

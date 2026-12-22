@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { metricBasis, metricName } from '../../utils/format.js'
 
 const props = defineProps({ metric: { type: Object, required: true } })
 const rows = computed(() => {
@@ -21,7 +22,7 @@ const rows = computed(() => {
 
 <template>
   <div v-if="rows.length" role="group" class="comparison meta"
-    :aria-label="(metric.name === 'FCF_YIELD' ? 'FCF 수익률' : metric.name) + ' 비교'">
+    :aria-label="metricName(metric) + metricBasis(metric) + ' 비교'">
     <div v-for="(row, index) in rows" :key="row.label" :style="{ '--row': index }">
       <span>{{ row.label }}</span>
       <span><i v-if="row.value >= 0" aria-hidden="true" :style="{ width: row.width + '%' }"></i></span>

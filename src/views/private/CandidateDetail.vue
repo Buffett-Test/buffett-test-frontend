@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onUnmounted, ref } from 'vue'
-import { period } from '../../utils/format.js'
+import { metricBasis, metricName, period } from '../../utils/format.js'
 import RelativeChart from './RelativeChart.vue'
 import MetricComparison from './MetricComparison.vue'
 import FoldPart from './FoldPart.vue'
@@ -104,8 +104,7 @@ const visibleNotes = computed(() => props.tab === 'metrics'
           <div class="amount">
             <span class="circle mono">
               <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" pathLength="1" /></svg>
-              {{ m.name === 'FCF_YIELD' ? 'FCF 수익률' : m.name }}
-            </span>
+              {{ metricName(m) }}</span><span v-if="metricBasis(m)" class="basis">{{ metricBasis(m) }}</span>
             <span v-if="m.valueType === 'NOT_AVAILABLE'">산출 불가 — {{ m.method }}</span>
             <span v-else><span class="figure">
               <template v-for="(c, i) in (m.value?.toFixed(1) ?? '-')" :key="i">
